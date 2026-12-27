@@ -10,7 +10,7 @@ export class Sim {
     air ? s.set('ic/h-sl-ft', o.ft) : s.set('ic/h-agl-ft', 4.75); s.set('ic/psi-true-deg', o.hdg); s.set('ic/vc-kts', air ? o.kt : 0); s.set('ic/gamma-deg', o.gamma ?? 0); if (!air) s.set('ic/theta-deg', 1.2);
     this.in = { pitch: 0, roll: 0, yaw: 0, thr: air ? o.thr ?? .65 : 0, flap: o.flap ?? 0, brake: !air, mix: 1, trim: 0 }; s.set('fcs/flap-cmd-norm', this.in.flap / 30);
     s.set('simulation/randomseed', o.seed ?? 1 + Math.floor(Math.random() * 1e6)); if (!s.runIC()) throw Error('Başlangıç durumu kurulamadı');
-    this.wind(o.wind ?? { dir: 0, kt: 0 }, o.gust ?? 0); s.set('fcs/mixture-cmd-norm', 1); s.set('fcs/throttle-cmd-norm', this.in.thr); s.set('propulsion/magneto_cmd', 3); s.startEngine(); s.set('fcs/flap-pos-deg', this.in.flap);
+    this.gust = o.gust ?? 0; if (o.temp !== undefined) { s.set('atmosphere/delta-T', (o.temp - 15) * 1.8); s.set('atmosphere/P-sl-psf', o.press * 2.08854); } this.wind(o.wind ?? { dir: 0, kt: 0 }, o.gust ?? 0); s.set('fcs/mixture-cmd-norm', 1); s.set('fcs/throttle-cmd-norm', this.in.thr); s.set('propulsion/magneto_cmd', 3); s.startEngine(); s.set('fcs/flap-pos-deg', this.in.flap);
     this.st = this.read(); this.prev = this.st; if (air) { this.tgtPitch = this.st.theta; }
   }
   get(p) { return this.s.get(p); }

@@ -1,4 +1,5 @@
 // Köprüler ve büyük kuleler. Eksen ve ayak konumları OSM'den, ölçüler yayımlanmış değerlerden (metre).
+import { Cars } from './cars.js';
 const D = Math.PI / 180, KY = 111190;
 const B = [
   { ad: '15 Temmuz Şehitler Köprüsü', a: [41.05099, 29.02866], b: [41.03999, 29.04011], t: [[41.049477, 29.030305], [41.041827, 29.038245]], w: 33.4, z: 64, top: 165, foot: 0, side: true, leg: 6, c: [150, 156, 160] },
@@ -9,7 +10,7 @@ const B = [
   { ad: 'Galata Köprüsü', a: [41.01822, 28.97187], b: [41.02187, 28.9745], w: 42, z: 7, piers: 10, c: [120, 128, 134] },
   { ad: 'Atatürk Köprüsü', a: [41.0228, 28.9638], b: [41.0256, 28.9665], w: 25, z: 6, piers: 9, c: [140, 142, 140] },
 ];
-function mk() { const P = [], Nn = [], S = [], C = [], I = [];
+export function mk() { const P = [], Nn = [], S = [], C = [], I = [];
   const quad = (p, n, c, s) => { const v = P.length / 3; for (const q of p) { P.push(...q); Nn.push(...n); S.push(0, s); C.push(c[0], c[1], c[2], 255); } I.push(v, v + 1, v + 2, v, v + 2, v + 3); };
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
   // iki nokta arasında dikdörtgen kesitli çubuk (w: yatay, h: diğer), uçta w1,h1
@@ -33,7 +34,8 @@ export function bridges() { return [...B.map(b => {
   if (b.mast) for (const s of T) { g.beam(X(s, 0, -5), X(s, 0, b.top), 4.5, 4.5, c, -300, 1.4, 1.4); tops.push(X(s, 0, b.top + 1)); for (let q = 1; q <= 9; q++) for (const d of [-1, 1]) g.beam(X(s, 0, 40 + q * 2.4), X(s + d * (8 + q * 8.5), 0, b.deck(s)), .25, .25, [225, 225, 220]); }
   if (b.piers) for (let i = 1; i < b.piers; i++) { const s = -L / 2 + L * i / b.piers; for (const t of w > 20 ? [-.3, .3] : [0]) g.beam(X(s, t * w, -6), X(s, t * w, b.deck(s) - dh), 4, w > 20 ? w * .2 : 4, [172, 170, 164]); }
   if (big && b.side) for (const e of [-1, 1]) for (let s = T[1] + 55; s < L / 2 - 10; s += 55) for (const t of [-.3, .3]) g.beam(X(e * s, t * w, -6), X(e * s, t * w, b.deck(s) - dh), 4, 4, [160, 160, 156]);
-  b.mesh = g.out(); return { ...b.mesh, lat: b.lat, lon: b.lon, tops: tops.map(p => [b.lat + p[1] / KY, b.lon + p[0] / b.k, p[2]]) }; }), camlica()]; }
+  let cars = null; if (!b.mast) { const G = new Cars(), ln = [], n = Math.ceil(L / 60); for (let i = 0; i <= n; i++) { const s = -L / 2 + L * i / n; ln.push(X(s, 0, b.deck(s) + .2)); } const back = ln.slice().reverse(), lanes = big ? [3, 7, 11] : w > 30 ? [3, 7] : [4]; for (const q of lanes) { G.add(ln, 34, big ? 20 - q * .5 : 10, q); G.add(back, 38, big ? 19 - q * .5 : 9, q); } cars = G.out(); }
+  b.mesh = g.out(); return { ...b.mesh, cars, lat: b.lat, lon: b.lon, tops: tops.map(p => [b.lat + p[1] / KY, b.lon + p[0] / b.k, p[2]]) }; }), camlica()]; }
 // Çamlıca Kulesi: 369 m, deniz seviyesinden 587 m
 const CK = { lat: 41.016372, lon: 29.065541, z: 218 };
 function camlica() { const g = mk(), pr = [[11, -8], [9, 60], [8, 120], [9, 142], [16, 152], [19, 170], [18, 186], [13, 198], [9, 204], [7, 214], [11, 222], [12.5, 233], [8, 243], [4, 250], [2.6, 300], [1.2, 369]], n = 24; for (let i = 0; i + 1 < pr.length; i++) { const [r, z] = pr[i], [R, Z] = pr[i + 1], l = Math.hypot(Z - z, r - R); for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, b = (k + 1) / n * 2 * Math.PI, m = (a + b) / 2, p = (r, a, z) => [r * Math.cos(a), r * Math.sin(a), CK.z + z]; g.quad([p(r, a, z), p(r, b, z), p(R, b, Z), p(R, a, Z)], [Math.cos(m) * (Z - z) / l, Math.sin(m) * (Z - z) / l, (r - R) / l], z >= 142 && z < 240 ? [70, 84, 98] : z > 245 ? [205, 80, 66] : [228, 229, 228], z < 250 ? -200 : -300); } } return { ...g.out(), lat: CK.lat, lon: CK.lon, tops: [[CK.lat, CK.lon, CK.z + 369]] }; }

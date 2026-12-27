@@ -1,6 +1,6 @@
 import { AIRPORTS, M2FT, bearing, offset, planeAt, onRunway } from './data.js';
 import { heightmap, heightAt, mx, my, lonOf, latOf } from './elevation.js';
-import { bridges, hitBridge } from './bridges.js';
+import { bridges, hitBridge } from './bridges.js'; import { CAR_VS, CAR_FS } from './cars.js'; import { WATER } from './gl.js'; import { Traffic, walls } from './traffic.js';
 const C = window.Cesium, D = Math.PI / 180;
 const worker = new Worker(new URL('./city.worker.js', import.meta.url), { type: 'module' }); let seq = 0; const wait = new Map();
 worker.onmessage = e => { if (e.data.err) console.warn('karo', e.data.err); wait.get(e.data.id)?.(e.data.r); wait.delete(e.data.id); };
@@ -10,16 +10,26 @@ const ask = m => new Promise(r => { const id = ++seq; wait.set(id, r); worker.po
 const VS = `in vec3 position3DHigh; in vec3 position3DLow; in vec3 normal; in vec2 st; in vec4 color; in float batchId;
 out vec3 v_n; out vec2 v_st; out vec4 v_c; out vec3 v_p;
 void main(){ vec4 p=czm_computePosition(); v_p=(czm_modelViewRelativeToEye*p).xyz; v_n=czm_normal*normal; v_st=st; v_c=color; gl_Position=czm_modelViewProjectionRelativeToEye*p; }`;
-const FS = `in vec3 v_n; in vec2 v_st; in vec4 v_c; in vec3 v_p; uniform float u_day; uniform vec3 u_haze; uniform float u_vis;
+const FS = `uniform sampler2D u_noise; uniform mat3 u_r; uniform vec2 u_xy; in vec3 v_n; in vec2 v_st; in vec4 v_c; in vec3 v_p; uniform float u_day; uniform vec3 u_sunC; uniform vec3 u_amb; uniform vec3 u_haze; uniform float u_t;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){ vec3 n=normalize(v_n); float d=length(v_p); vec3 c=v_c.rgb; vec3 em=vec3(0.);
- if(v_st.y>-50.){ vec2 g=vec2(v_st.x/3.2,v_st.y/3.0); vec2 f=fract(g); vec2 id=floor(g); float aa=clamp(fwidth(g.x)+fwidth(g.y),0.,1.);
-  float w=smoothstep(.22,.27,f.x)*smoothstep(.78,.73,f.x)*smoothstep(.28,.33,f.y)*smoothstep(.82,.77,f.y)*step(0.,v_st.y);
-  w=mix(w,.26,smoothstep(.35,.9,aa)); c=mix(c,vec3(.17,.21,.25),w*.8); c*=mix(.75,1.,smoothstep(0.,5.,v_st.y));
-  em=vec3(1.,.72,.38)*w*step(.62,h(id+floor(v_c.rg*50.)))*(1.-u_day)*.75; }
- if(v_st.y<-250.) em=vec3(.95,.20,.16)*(1.-u_day)*.95; else if(v_st.y<-150.) em=c*vec3(1.,.74,.44)*(1.-u_day)*.95*(.65+.35*n.z*-1.+.2);
- float l=max(dot(n,czm_lightDirectionEC),0.); vec3 up=normalize(czm_viewRotation*normalize(czm_viewerPositionWC)); float sky=.5+.5*dot(n,up);
- c*=mix(.035,1.,u_day)*(l*.72*vec3(1.05,1.,.92)+sky*.42*vec3(.86,.94,1.08)); c+=em; float k=1.-exp(-d*3.0/u_vis); out_FragColor=vec4(mix(c,u_haze,k),1.); }`;
+void main(){ vec3 n=normalize(v_n); float d=length(v_p); vec3 c=v_c.rgb; vec3 em=vec3(0.); float nite=1.-smoothstep(.1,.55,u_day); vec3 V=-v_p/d; float cam=0.;
+ if(v_st.y>-50.){ vec2 g=vec2(v_st.x/3.2,v_st.y/3.0); vec2 f=fract(g); vec2 id=floor(g); float aa=clamp(fwidth(g.x)+fwidth(g.y),0.,1.); float tip=h(floor(v_c.rg*60.));
+  float x0=mix(.22,.10,step(.6,tip)),y0=mix(.30,.18,step(.8,tip)); float w=smoothstep(x0,x0+.05,f.x)*smoothstep(1.-x0,.95-x0,f.x)*smoothstep(y0,y0+.05,f.y)*smoothstep(.84,.79,f.y)*step(0.,v_st.y); float cer=smoothstep(x0-.07,x0-.03,f.x)*smoothstep(1.07-x0,1.03-x0,f.x)*smoothstep(y0-.08,y0-.04,f.y)*smoothstep(.91,.87,f.y)*step(0.,v_st.y)-w;
+  float bal=step(.5,tip)*step(.55,h(vec2(id.x,3.)))*smoothstep(.0,.03,f.y)*smoothstep(.30,.27,f.y)*step(1.,id.y); float far=smoothstep(.35,.9,aa); w=mix(w,.26,far); cer=mix(cer,0.,far); bal=mix(bal,0.,far);
+  float perde=h(id+17.); vec3 cm=mix(vec3(.10,.13,.17),vec3(.42,.40,.36),step(.72,perde)*.7); c*=.93+.07*h(id*1.7+3.)*(1.-far); c=mix(c,vec3(.90,.89,.86),cer*.55); c=mix(c,c*.70,bal); c=mix(c,cm,w*.85); cam=w*(1.-step(.72,perde)*.6); c*=mix(.66,1.,smoothstep(0.,7.,v_st.y));
+  float lit=step(.62,h(id+floor(v_c.rg*50.))); vec3 lc=mix(vec3(1.,.70,.36),vec3(.92,.95,1.),step(.78,h(id+41.))); em=lc*w*lit*nite*.8; }
+ else if(v_st.y>-150.){ vec2 q=floor(v_p.xy*0.); c*=.96+.04*sin(dot(v_c.rgb,vec3(91.,57.,33.))); }
+ if(v_st.y<-350.) { vec2 q=u_xy+(u_r*v_p).xy; float w=texture(u_noise,q/70.).g*.6+texture(u_noise,q/19.+u_t*.02).g*.4; if(w<1.-v_c.a*.72) discard; n=normalize(czm_normal*vec3(0.,0.,1.)); c=vec3(.86,.90,.92); } else if(v_st.y<-250.) em=vec3(.95,.20,.16)*nite*.95; else if(v_st.y<-150.) em=c*vec3(1.,.74,.44)*nite*.95*(.65+.35*n.z*-1.+.2);
+ vec3 L=czm_lightDirectionEC; float l=max(dot(n,L),0.); vec3 up=normalize(czm_viewRotation*normalize(czm_viewerPositionWC)); float sky=.5+.5*dot(n,up);
+ vec3 o=c*(u_sunC*l*.80+u_amb*(.36+.66*sky)); if(cam>0.){ float F=.05+.6*pow(1.-max(dot(n,V),0.),4.); vec3 R=reflect(-V,n); o=mix(o,u_haze*.9,F*cam); o+=u_sunC*pow(max(dot(R,L),0.),90.)*cam*1.2; } out_FragColor=vec4(o+em,1.); }`;
+const WVS = `in vec3 position3DHigh; in vec3 position3DLow; in float batchId; out vec3 v_p; void main(){ vec4 p=czm_computePosition(); vec4 e=czm_modelViewRelativeToEye*p; v_p=e.xyz; e.xyz*=.9965; gl_Position=czm_projection*e; }`;
+const WU = 'uniform sampler2D u_noise; uniform float u_day; uniform vec3 u_sunC; uniform vec3 u_haze; uniform vec3 u_zen; uniform vec3 u_sun; uniform float u_t; uniform float u_wind; uniform mat3 u_r; uniform vec2 u_xy;\n';
+const WFS = WU + 'in vec3 v_p;' + WATER + ` void main(){ vec3 e=u_r*v_p; float d=length(e); out_FragColor=vec4(deniz(u_noise,u_xy+e.xy,-e/d,d,u_t,u_wind,u_sun,u_sunC,u_haze,u_zen,u_day),1.); }`;
+// Uzak deniz ve yakın zeminde ince doku
+const GLOBE = WATER + `czm_material czm_getMaterial(czm_materialInput m){ czm_material o=czm_getDefaultMaterial(m); vec3 e=rr*(-m.positionToEyeEC); float d=length(e); vec2 xy=uxy.xy+e.xy;
+ if(m.height<.04){ o.diffuse=deniz(nz,xy,-e/d,d,par.x,par.y,sun,sunC,haze,zen,par.z); o.alpha=smoothstep(3200.,4800.,d); if(par.z<.4) o.diffuse*=2.2; }
+ else { float f=1.-smoothstep(300.,2600.,d); float g=(texture(nz,xy/61.).g-.5)*.6+(texture(nz,xy/13.).g-.5)*.4*(1.-smoothstep(100.,700.,d))+(texture(nz,xy/420.).r-.5)*.35; o.diffuse=g>0.?vec3(.70,.67,.56)*par.z:vec3(.10,.12,.07)*par.z; o.alpha=min(.38,abs(g))*f*par.w; }
+ return o; }`;
 
 function runwayTexture(ap) {
   const L = ap.len, W = ap.rw.w, c = document.createElement('canvas'); c.width = 256; c.height = 4096; const g = c.getContext('2d'), sx = 256 / W, sy = 4096 / L;
@@ -35,7 +45,7 @@ function runwayTexture(ap) {
 
 const lodOf = d => d < 1.25 ? 0 : d < 2.2 ? 1 : 2;
 export class World {
-  constructor(viewer, { googleKey, lite }) { this.v = viewer; this.s = viewer.scene; this.lite = lite; this.key = googleKey; this.tiles = new Map(); this.busy = 0; this.geoid = 0; this.papi = []; }
+  constructor(viewer, { googleKey, lite, sky, sun }) { this.sky = sky; this.sun = sun; this.v = viewer; this.s = viewer.scene; this.lite = lite; this.key = googleKey; this.tiles = new Map(); this.busy = 0; this.geoid = 0; this.papi = []; }
   async init() {
     const { s } = this, g = s.globe;
     if (this.key) {
@@ -47,16 +57,19 @@ export class World {
       this.v.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({ url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg', maximumLevel: 14, credit: new C.Credit('Sentinel-2 cloudless 2016, EOX (Copernicus Sentinel verisi 2016)', true) }));
       this.blank = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
       const errorEvent = new C.Event(); errorEvent.addEventListener(e => { if (e.timesRetried < 3) e.retry = new Promise(r => setTimeout(() => r(true), 3000 * (e.timesRetried + 1))); });
-      this.v.imageryLayers.addImageryProvider({ tileWidth: 512, tileHeight: 512, maximumLevel: 16, minimumLevel: 0, tilingScheme: merc, rectangle: C.Rectangle.fromDegrees(25.5, 35.8, 45, 42.3), hasAlphaChannel: true, errorEvent, credit: new C.Credit('© OpenStreetMap, OpenMapTiles, OpenFreeMap', true), getTileCredits: () => undefined, pickFeatures: () => undefined, requestImage: (x, y, z) => z < 14 ? Promise.resolve(this.blank) : ask({ t: 'p', x, y, z }).then(r => { if (!r) throw Error('harita karosu alınamadı'); return r; }) });
+      this.v.imageryLayers.addImageryProvider({ tileWidth: 512, tileHeight: 512, maximumLevel: this.lite ? 16 : 17, minimumLevel: 0, tilingScheme: merc, rectangle: C.Rectangle.fromDegrees(25.5, 35.8, 45, 42.3), hasAlphaChannel: true, errorEvent, credit: new C.Credit('© OpenStreetMap, OpenMapTiles, OpenFreeMap', true), getTileCredits: () => undefined, pickFeatures: () => undefined, requestImage: (x, y, z) => z < 14 ? Promise.resolve(this.blank) : ask({ t: 'p', x, y, z, sun: this.sun }).then(r => { if (!r) throw Error('harita karosu alınamadı'); return r; }) });
       g.maximumScreenSpaceError = this.lite ? 2.6 : 1.9; g.tileCacheSize = this.lite ? 80 : 160;
       this.mat = new C.Appearance({ closed: false, translucent: false, renderState: { depthTest: { enabled: true }, depthMask: true, cull: { enabled: false } }, vertexShaderSource: VS, fragmentShaderSource: FS });
-      this.mat.uniforms = { u_day: 1, u_haze: new C.Cartesian3(.7, .78, .86), u_vis: 40000 };
+      const k = this.sky, app = (vs, fs, extra) => { const a = new C.Appearance({ closed: false, translucent: false, renderState: { depthTest: { enabled: true }, depthMask: true, cull: { enabled: false } }, vertexShaderSource: vs, fragmentShaderSource: fs }); a.uniforms = { u_day: 1, u_t: 0, u_sunC: k.sunC, u_amb: k.amb, u_haze: k.haze, ...extra }; return a; };
+      this.xy = new C.Cartesian2(); this.mat = app(VS, FS, { u_noise: k.noise, u_r: k.r, u_xy: this.xy }); this.matCar = app(CAR_VS, CAR_FS); this.matSea = app(WVS, WFS, { u_noise: k.noise, u_zen: k.zen, u_sun: k.sunL, u_wind: 5, u_r: k.r, u_xy: this.xy });
+      this.gm = new C.Material({ translucent: false, fabric: { uniforms: { nz: C.Material.DefaultImageId, rr: [1, 0, 0, 0, 1, 0, 0, 0, 1], uxy: { x: 0, y: 0 }, par: { x: 0, y: 0, z: 1, w: 1 }, sun: { x: 0, y: 0, z: 1 }, sunC: { x: 1, y: 1, z: 1 }, haze: { x: 1, y: 1, z: 1 }, zen: { x: 1, y: 1, z: 1 } }, source: GLOBE } }); this.gm.uniforms.nz = k.noise; g.material = this.gm;
     }
     for (const ap of AIRPORTS) this.runway(ap);
-    if (!this.google) for (const b of bridges()) this.mesh(b, b.lat, b.lon), this.beacons(b);
+    if (!this.google) { for (const b of bridges()) { this.mesh(b, b.lat, b.lon); if (b.cars) this.mesh(b.cars, b.lat, b.lon, this.matCar); this.beacons(b); } const ex = await fetch('./extra.json').then(r => r.json()).catch(() => null); this.traffic = new Traffic(this, ex); this.extra = ex; }
   }
   beacons(b) { const L = (this.bc ??= [])[this.bc.length] = this.s.primitives.add(new C.PointPrimitiveCollection()); for (const [la, lo, m] of b.tops) L.add({ position: this.pos(la, lo, m), color: C.Color.RED, pixelSize: 5, scaleByDistance: new C.NearFarScalar(500, 1.2, 15000, .5) }); }
-  setAir(day, haze, vis) { this.day = day; this.bc?.forEach(b => b.show = day < .6); const L = this.v.imageryLayers; for (let i = 0; i < L.length; i++) L.get(i).brightness = .10 + .90 * day; this.s.globe.baseColor = new C.Color(.36 * (.1 + .9 * day), .38 * (.1 + .9 * day), .31 * (.1 + .9 * day)); const u = this.mat?.uniforms; if (u) { u.u_day = day; u.u_haze = new C.Cartesian3(haze.red, haze.green, haze.blue); u.u_vis = vis; } }
+  setAir(day, w) { this.day = day; this.w = w; const k = this.sky; this.bc?.forEach(b => b.show = day < .6); const L = this.v.imageryLayers, br = (.07 + .93 * day) * (1 - k.ov * .15); if (L.length) { L.get(0).brightness = br; L.get(0).saturation = 1 - k.ov * .25; L.get(1).brightness = this.sun[2] ? 3.1 : br; } this.s.globe.baseColor = new C.Color(.36 * br, .38 * br, .31 * br); if (this.mat) for (const m of [this.mat, this.matCar, this.matSea]) m.uniforms.u_day = day; if (this.matSea) this.matSea.uniforms.u_wind = w.wind; }
+  tick(dt) { const k = this.sky; if (!this.mat) return; const t = k.t; for (const m of [this.mat, this.matCar, this.matSea]) m.uniforms.u_t = t; const P = 98304, md = v => ((v % P) + P) % P; this.xy.x = md(k.world[0]); this.xy.y = md(k.world[1]); const u = this.gm.uniforms; u.uxy.x = this.xy.x; u.uxy.y = this.xy.y; for (let i = 0; i < 9; i++) u.rr[i] = k.r[i]; u.par.x = t; u.par.y = this.w?.wind ?? 0; u.par.z = this.day; for (const [a, b] of [['sun', k.sunL], ['sunC', k.sunC], ['haze', k.haze], ['zen', k.zen]]) { u[a].x = b.x; u[a].y = b.y; u[a].z = b.z; } this.traffic?.update(dt, t); }
   // Deniz seviyesine göre metre -> sahne konumu
   pos(lat, lon, m, out) { return C.Cartesian3.fromDegrees(lon, lat, m + this.geoid, undefined, out); }
   runway(ap) {
@@ -88,13 +101,13 @@ export class World {
     if (this.google) return; const X = mx(lon, 14), Y = my(lat, 14), R = 3, need = [];
     for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const x = (X | 0) + i, y = (Y | 0) + j, d = Math.hypot(x + .5 - X, y + .5 - Y); const T = this.tiles.get(x + '/' + y); if (d < R + .3 && (!T || (T.done && (T.lod > lodOf(d + .25) || T.again && performance.now() > T.again)))) need.push([d, x, y]); }
     this.more = need.length > 2; need.sort((a, b) => a[0] - b[0]); for (const [, x, y] of need) { if (this.busy > 2) break; this.build(x, y, lodOf(Math.hypot(x + .5 - X, y + .5 - Y))); }
-    for (const [k, t] of this.tiles) if (Math.hypot(t.x + .5 - X, t.y + .5 - Y) > R + 1.6 && t.done) { if (t.prim) this.s.primitives.remove(t.prim); this.tiles.delete(k); }
+    for (const [k, t] of this.tiles) if (Math.hypot(t.x + .5 - X, t.y + .5 - Y) > R + 1.6 && t.done) { t.prims?.forEach(p => this.s.primitives.remove(p)); this.tiles.delete(k); }
   }
-  mesh(r, lat, lon) { const A = (T, c, v, z) => new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype[T], componentsPerAttribute: c, values: v, normalize: z });
-    const geometry = new C.Geometry({ attributes: { position: A('DOUBLE', 3, r.pos), normal: A('FLOAT', 3, r.nor), st: A('FLOAT', 2, r.st), color: A('UNSIGNED_BYTE', 4, r.col, true) }, indices: r.idx, primitiveType: C.PrimitiveType.TRIANGLES, boundingSphere: C.BoundingSphere.fromVertices(r.pos) });
-    return this.s.primitives.add(new C.Primitive({ asynchronous: false, compressVertices: false, allowPicking: false, modelMatrix: C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat, 0)), geometryInstances: new C.GeometryInstance({ geometry }), appearance: this.mat })); }
+  mesh(r, lat, lon, mat = this.mat) { const A = (T, c, v, z) => new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype[T], componentsPerAttribute: c, values: v, normalize: z });
+    const geometry = new C.Geometry({ attributes: { position: A('DOUBLE', 3, r.pos), ...(r.nor && { normal: A('FLOAT', 3, r.nor) }), ...(r.st && { st: A('FLOAT', 2, r.st) }), ...(r.col && { color: A('UNSIGNED_BYTE', 4, r.col, true) }), ...(r.tan && { tangent: A('FLOAT', 3, r.tan), bitangent: A('FLOAT', 3, r.bit) }) }, indices: r.idx, primitiveType: C.PrimitiveType.TRIANGLES, boundingSphere: C.BoundingSphere.fromVertices(r.pos) });
+    return this.s.primitives.add(new C.Primitive({ asynchronous: false, compressVertices: false, allowPicking: false, modelMatrix: C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat, 0)), geometryInstances: new C.GeometryInstance({ geometry }), appearance: mat })); }
   async build(x, y, lod) {
     const old = this.tiles.get(x + '/' + y), t = { x, y, lod, lat: latOf(y + .5, 14), lon: lonOf(x + .5, 14) }; this.tiles.set(x + '/' + y, t); this.busy++;
-    try { const n = 33, d = await heightmap(x, y, 14, n), r = await ask({ t: 'b', x, y, lod, elev: { n, d } }); if (!r || r.part) t.again = r?.part ? performance.now() + 6000 : 0; if (r?.pos) { t.foot = r.foot; t.n = r.pos.length / 3; t.prim = this.mesh(r, t.lat, t.lon); }
-    } catch (e) { console.warn('bina karosu', e); } finally { if (old?.prim) this.s.primitives.remove(old.prim); t.done = true; this.busy--; } }
+    try { const n = 33, d = await heightmap(x, y, 14, n), r = await ask({ t: 'b', x, y, lod, elev: { n, d } }); if (!r || r.part) t.again = r?.part ? performance.now() + 6000 : 0; if (r?.pos) { t.foot = r.foot; t.n = r.pos.length / 3; t.prims = []; if (r.idx.length) t.prims.push(this.mesh(r, t.lat, t.lon)); if (r.water) t.prims.push(this.mesh(r.water, t.lat, t.lon, this.matSea)); if (r.cars) t.prims.push(this.mesh(r.cars, t.lat, t.lon, this.matCar)); }
+    } catch (e) { console.warn('bina karosu', e); } finally { old?.prims?.forEach(p => this.s.primitives.remove(p)); t.done = true; this.busy--; } }
 }

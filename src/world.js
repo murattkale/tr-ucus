@@ -46,8 +46,8 @@ export class World {
       s.terrainProvider = new C.CustomHeightmapTerrainProvider({ width: 33, height: 33, tilingScheme: merc, callback: (x, y, l) => heightmap(x, y, l, 33), credit: new C.Credit('Arazi: Mapzen / AWS Terrain Tiles (SRTM, EU-DEM)', true) });
       this.v.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({ url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg', maximumLevel: 14, credit: new C.Credit('Sentinel-2 cloudless 2016, EOX (Copernicus Sentinel verisi 2016)', true) }));
       this.blank = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
-      const errorEvent = new C.Event();
-      this.v.imageryLayers.addImageryProvider({ tileWidth: 512, tileHeight: 512, maximumLevel: 16, minimumLevel: 0, tilingScheme: merc, rectangle: C.Rectangle.fromDegrees(25.5, 35.8, 45, 42.3), hasAlphaChannel: true, errorEvent, credit: new C.Credit('© OpenStreetMap, OpenMapTiles, OpenFreeMap', true), getTileCredits: () => undefined, pickFeatures: () => undefined, requestImage: (x, y, z) => z < 14 ? Promise.resolve(this.blank) : ask({ t: 'p', x, y, z }).then(r => r ?? this.blank) });
+      const errorEvent = new C.Event(); errorEvent.addEventListener(e => { if (e.timesRetried < 3) e.retry = new Promise(r => setTimeout(() => r(true), 3000 * (e.timesRetried + 1))); });
+      this.v.imageryLayers.addImageryProvider({ tileWidth: 512, tileHeight: 512, maximumLevel: 16, minimumLevel: 0, tilingScheme: merc, rectangle: C.Rectangle.fromDegrees(25.5, 35.8, 45, 42.3), hasAlphaChannel: true, errorEvent, credit: new C.Credit('© OpenStreetMap, OpenMapTiles, OpenFreeMap', true), getTileCredits: () => undefined, pickFeatures: () => undefined, requestImage: (x, y, z) => z < 14 ? Promise.resolve(this.blank) : ask({ t: 'p', x, y, z }).then(r => { if (!r) throw Error('harita karosu alınamadı'); return r; }) });
       g.maximumScreenSpaceError = this.lite ? 2.6 : 1.9; g.tileCacheSize = this.lite ? 80 : 160;
       this.mat = new C.Appearance({ closed: false, translucent: false, renderState: { depthTest: { enabled: true }, depthMask: true, cull: { enabled: false } }, vertexShaderSource: VS, fragmentShaderSource: FS });
       this.mat.uniforms = { u_day: 1, u_haze: new C.Cartesian3(.7, .78, .86), u_vis: 40000 };
@@ -86,8 +86,8 @@ export class World {
   update(lat, lon, m) {
     for (const p of this.papi) { const dy = (lat - p.lat) * D * 6378137, dx = (lon - p.lon) * D * 6378137 * Math.cos(lat * D), d = Math.hypot(dx, dy), red = Math.atan2(m - p.m, d) / D < p.lim, vis = Math.cos(Math.atan2(-dx, -dy) - p.hd * D) > .3; if (vis !== p.vis) p.pt.show = p.vis = vis; if (red !== p.red) { p.red = red; p.pt.color = red ? C.Color.fromCssColorString('#ff2418') : C.Color.WHITE; } }
     if (this.google) return; const X = mx(lon, 14), Y = my(lat, 14), R = 3, need = [];
-    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const x = (X | 0) + i, y = (Y | 0) + j, d = Math.hypot(x + .5 - X, y + .5 - Y); const T = this.tiles.get(x + '/' + y); if (d < R + .3 && (!T || (T.done && T.lod > lodOf(d + .25)))) need.push([d, x, y]); }
-    this.more = need.length > 2; need.sort((a, b) => a[0] - b[0]); for (const [, x, y] of need) { if (this.busy > 1) break; this.build(x, y, lodOf(Math.hypot(x + .5 - X, y + .5 - Y))); }
+    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const x = (X | 0) + i, y = (Y | 0) + j, d = Math.hypot(x + .5 - X, y + .5 - Y); const T = this.tiles.get(x + '/' + y); if (d < R + .3 && (!T || (T.done && (T.lod > lodOf(d + .25) || T.again && performance.now() > T.again)))) need.push([d, x, y]); }
+    this.more = need.length > 2; need.sort((a, b) => a[0] - b[0]); for (const [, x, y] of need) { if (this.busy > 2) break; this.build(x, y, lodOf(Math.hypot(x + .5 - X, y + .5 - Y))); }
     for (const [k, t] of this.tiles) if (Math.hypot(t.x + .5 - X, t.y + .5 - Y) > R + 1.6 && t.done) { if (t.prim) this.s.primitives.remove(t.prim); this.tiles.delete(k); }
   }
   mesh(r, lat, lon) { const A = (T, c, v, z) => new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype[T], componentsPerAttribute: c, values: v, normalize: z });
@@ -95,6 +95,6 @@ export class World {
     return this.s.primitives.add(new C.Primitive({ asynchronous: false, compressVertices: false, allowPicking: false, modelMatrix: C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat, 0)), geometryInstances: new C.GeometryInstance({ geometry }), appearance: this.mat })); }
   async build(x, y, lod) {
     const old = this.tiles.get(x + '/' + y), t = { x, y, lod, lat: latOf(y + .5, 14), lon: lonOf(x + .5, 14) }; this.tiles.set(x + '/' + y, t); this.busy++;
-    try { const n = 33, d = await heightmap(x, y, 14, n), r = await ask({ t: 'b', x, y, lod, elev: { n, d } }); if (r) { t.foot = r.foot; t.n = r.pos.length / 3; t.prim = this.mesh(r, t.lat, t.lon); }
+    try { const n = 33, d = await heightmap(x, y, 14, n), r = await ask({ t: 'b', x, y, lod, elev: { n, d } }); if (!r || r.part) t.again = r?.part ? performance.now() + 6000 : 0; if (r?.pos) { t.foot = r.foot; t.n = r.pos.length / 3; t.prim = this.mesh(r, t.lat, t.lon); }
     } catch (e) { console.warn('bina karosu', e); } finally { if (old?.prim) this.s.primitives.remove(old.prim); t.done = true; this.busy--; } }
 }

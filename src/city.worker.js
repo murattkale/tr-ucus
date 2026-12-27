@@ -9,11 +9,16 @@ const inRing = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 2; i
 const circle = (x, y, r, n) => { const o = []; for (let i = 0; i < n; i++) o.push(x + r * Math.cos(i / n * 2 * N), y + r * Math.sin(i / n * 2 * N)); return o; };
 const minaret = h => { const b = h * .16, s = h * .8, B = z => [[.72, z - .8, 2], [1.12, z, 2], [1.12, z + 1.1, 2], [.66, z + 1.2, 2]]; return [[1.35, -4, 0], [1.35, b * .7, 0], [.78, b, 2], ...(h > 42 ? B(h * .42) : []), ...B(h * .62), [.6, s, 2], [.74, s, 1], [.03, h * .97, 1], [.03, h, 1]]; };
 let tpl; const raw = new Map();
+const FAIL = {}; // sunucuya ulaşılamadı: boş karodan (null) farklı
 async function tile(x, y) {
   const k = x + '/' + y; if (!raw.has(k)) { raw.set(k, (async () => {
-    tpl ??= fetch('https://tiles.openfreemap.org/planet').then(r => r.json()).then(j => j.tiles[0]);
-    const r = await fetch((await tpl).replace('{z}', 14).replace('{x}', x).replace('{y}', y));
-    return r.ok ? new VectorTile(new PbfReader(new Uint8Array(await r.arrayBuffer()))) : null; })().catch(() => { raw.delete(k); tpl = undefined; return null; }));
+    for (let t = 0; t < 4; t++) try {
+      tpl ??= fetch('https://tiles.openfreemap.org/planet').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => j.tiles[0]);
+      const r = await fetch((await tpl).replace('{z}', 14).replace('{x}', x).replace('{y}', y), { signal: AbortSignal.timeout(12000) });
+      if (r.status === 404 || r.status === 204) return null; if (!r.ok) throw 0;
+      const d = new Uint8Array(await r.arrayBuffer()); return d.length ? new VectorTile(new PbfReader(d)) : null;
+    } catch { tpl = undefined; await new Promise(r => setTimeout(r, 500 * 2 ** t)); }
+    raw.delete(k); return FAIL; })());
     if (raw.size > 90) raw.delete(raw.keys().next().value); }
   return raw.get(k);
 }
@@ -21,7 +26,7 @@ async function tile(x, y) {
 const simp = (r, tol) => { for (let i = 0; i < r.length && r.length > 4;) { const a = r[(i + r.length - 1) % r.length], b = r[i], c = r[(i + 1) % r.length], l = Math.hypot(c.x - a.x, c.y - a.y) || 1; if (Math.abs((c.x - a.x) * (a.y - b.y) - (a.x - b.x) * (c.y - a.y)) / l < tol) r.splice(i, 1); else i++; } };
 const area = r => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j].x - r[i].x) * (r[i].y + r[j].y); return a / 2; };
 async function buildings(x, y, elev, lod) {
-  const vt = await tile(x, y), all = await loadMarks(), mine = all.get(x + '/' + y) ?? [], L = vt?.layers.building ?? { length: 0, extent: 4096 }; if (!L.length && !mine.length) return null;
+  const got = await tile(x, y), part = got === FAIL, vt = part ? null : got, all = await loadMarks(), mine = all.get(x + '/' + y) ?? [], L = vt?.layers.building ?? { length: 0, extent: 4096 }; if (!L.length && !mine.length) return part ? { part } : null;
   const E = L.extent, latc = latOf(y + .5, 14), size = 2 * N * 6378137 / 2 ** 14 * Math.cos(latc), k = size / E;
   const P = [], Nn = [], S = [], C = [], I = [], F = [], cc = elev.n;
   const h0 = (px, py) => { const u = Math.min(cc - 1.001, Math.max(0, px / E * (cc - 1))), v = Math.min(cc - 1.001, Math.max(0, py / E * (cc - 1))), i = u | 0, j = v | 0, a = u - i, b = v - j, d = elev.d; return (d[j * cc + i] * (1 - a) + d[j * cc + i + 1] * a) * (1 - b) + (d[(j + 1) * cc + i] * (1 - a) + d[(j + 1) * cc + i + 1] * a) * b; };
@@ -64,11 +69,11 @@ async function buildings(x, y, elev, lod) {
       const w0 = Math.max(...f.map(a => a[0])); for (let i = 0; i < n; i++) { const v = pt(i, p.m ? 1 : Math.min(w0, 1)); x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); }
       if (p.k) { const v0 = P.length / 3; for (let i = 0; i < n; i++) { P.push(gx + ring[i * 2], gy + ring[i * 2 + 1], base + zt); Nn.push(0, 0, 1); S.push(0, -200); C.push(...CLR[1]); } for (const i of earcut(ring)) I.push(v0 + i); }
       F.push(gx + x0, gy + y0, gx + x1, gy + y1, base + zt); } }
-  if (!I.length) return null;
-  return { pos: new Float64Array(P), nor: new Float32Array(Nn), st: new Float32Array(S), col: new Uint8Array(C), idx: new Uint32Array(I), foot: new Float32Array(F) };
+  if (!I.length) return part ? { part } : null;
+  return { part, pos: new Float64Array(P), nor: new Float32Array(Nn), st: new Float32Array(S), col: new Uint8Array(C), idx: new Uint32Array(I), foot: new Float32Array(F) };
 }
 async function paint(x, y, level) {
-  const s = 2 ** (level - 14), vt = await tile(Math.floor(x / s), Math.floor(y / s)), W = 512, c = new OffscreenCanvas(W, W), g = c.getContext('2d'); g.translate(0, W); g.scale(1, -1); // WebGL, ImageBitmap'i çevirmez
+  const s = 2 ** (level - 14), vt = await tile(Math.floor(x / s), Math.floor(y / s)); if (vt === FAIL) return null; const W = 512, c = new OffscreenCanvas(W, W), g = c.getContext('2d'); g.translate(0, W); g.scale(1, -1); // WebGL, ImageBitmap'i çevirmez
   if (vt) { const ox = ((x / s) % 1) * s * W, oy = ((y / s) % 1) * s * W, m = W * s / 2 ** 14 / (2445.98 * Math.cos(latOf(y / s, 14)) / 2 ** 14);
     const draw = (name, fn) => { const L = vt.layers[name]; if (!L) return; const e = W * s / L.extent; for (let i = 0; i < L.length; i++) { const f = L.feature(i), st = fn(f.properties, f.type); if (!st) continue; g.beginPath();
       for (const r of f.loadGeometry()) { r.forEach((p, j) => g[j ? 'lineTo' : 'moveTo'](p.x * e - ox, p.y * e - oy)); if (f.type === 3) g.closePath(); }
@@ -83,6 +88,6 @@ async function paint(x, y, level) {
   return c.transferToImageBitmap();
 }
 onmessage = async ({ data: d }) => { try {
-  if (d.t === 'b') { const r = await buildings(d.x, d.y, d.elev, d.lod); postMessage({ id: d.id, r }, r ? [r.pos.buffer, r.nor.buffer, r.st.buffer, r.col.buffer, r.idx.buffer, r.foot.buffer] : []); }
-  else { const r = await paint(d.x, d.y, d.z); postMessage({ id: d.id, r }, [r]); }
+  if (d.t === 'b') { const r = await buildings(d.x, d.y, d.elev, d.lod); postMessage({ id: d.id, r }, r?.pos ? [r.pos.buffer, r.nor.buffer, r.st.buffer, r.col.buffer, r.idx.buffer, r.foot.buffer] : []); }
+  else { const r = await paint(d.x, d.y, d.z); postMessage({ id: d.id, r }, r ? [r] : []); }
 } catch (e) { postMessage({ id: d.id, r: null, err: String(e) }); } };

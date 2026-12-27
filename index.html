@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>TR Uçuş</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="TR Uçuş"><meta name="theme-color" content="#0d2233">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><link rel="icon" href="./icon.png">
+<link rel="stylesheet" href="./cesium/Widgets/CesiumWidget/CesiumWidget.css"><link rel="stylesheet" href="/src/style.css"></head>
+<body class="menu"><div id="scene"></div>
+<div id="hud"><div id="top"><b id="ro"></b><nav><button id="bView">Görünüm</button><button id="bAp">Otopilot</button><button id="bCenter">Ortala</button><button id="bPause">Menü</button></nav></div>
+<div id="msg" role="status"></div><div id="warn">STALL</div>
+<div id="stick" aria-label="Levye"><i id="knob"></i></div><div id="rudder" aria-label="Dümen"><i id="rknob"></i><span>dümen</span></div>
+<div id="side"><button id="bFlapDn">Flap +</button><output id="flap">0°</output><button id="bFlapUp">Flap −</button><button id="bBrake">Fren</button><span id="trimBox"><button id="bTrimU">Trim ▲</button><button id="bTrimD">Trim ▼</button></span></div>
+<div id="throttle" aria-label="Gaz"><i id="tknob"></i><span>GAZ</span></div><canvas id="gauges"></canvas></div>
+<main id="menu"><h1>TR Uçuş</h1><p id="sub">İstanbul üzerinde Cessna 172</p><section id="starts"></section>
+<section id="opts"><label>Kontrol<select id="oCtl"><option value="tilt">Telefonu eğerek</option><option value="stick">Ekran levyesi</option></select></label>
+<label>Zorluk<select id="oAss"><option value="kolay">Kolay: denge desteği</option><option value="orta">Orta: otomatik dümen</option><option value="gercek">Gerçekçi: yardım yok</option></select></label>
+<label>Işık<select id="oTime"><option value="simdi">Şu anki saat</option><option value="gun">Gündüz</option><option value="aksam">Gün batımı</option><option value="gece">Gece</option></select></label>
+<label>Rüzgâr<select id="oWind"><option value="0">Sakin</option><option value="8">Hafif, 8 kt</option><option value="16">Kuvvetli, 16 kt</option><option value="25">Fırtınalı, 25 kt</option></select></label>
+<label>Görüntü<select id="oQ"><option value="yuksek">Yüksek</option><option value="hizli">Akıcı</option></select></label>
+<label>Google 3B anahtarı<input id="oKey" type="password" autocomplete="off" placeholder="İsteğe bağlı"></label></section>
+<div id="acts"><button id="go" class="p">Uçuşa başla</button><button id="resume">Devam et</button></div><p id="load" role="status"></p></main>
+<div id="credit"></div>
+<script>window.CESIUM_BASE_URL='./cesium/'</script><script src="./cesium/Cesium.js"></script><script type="module" src="/src/main.js"></script></body></html>

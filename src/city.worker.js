@@ -23,7 +23,7 @@ async function buildings(x, y, elev, lod) {
   for (let q = 0; q < L.length; q++) {
     const f = L.feature(q); if (f.type !== 3 || f.properties.hide_3d) continue;
     const rings = f.loadGeometry(); let polys = [];
-    for (const r of rings) { if (r.length > 1 && r[0].x === r.at(-1).x && r[0].y === r.at(-1).y) r.pop(); simp(r, (lod ? 2 : .5) / k); if (r.length < 3) continue; if (area(r) < 0 || !polys.length) polys.push([r]); else polys.at(-1).push(r); }
+    for (const r of rings) { if (r.length > 1 && r[0].x === r.at(-1).x && r[0].y === r.at(-1).y) r.pop(); simp(r, (lod ? 2 : .5) / k); if (r.length < 3) continue; if (area(r) > 0 || !polys.length) polys.push([r]); else polys.at(-1).push(r); }
     for (const po of polys) {
       const o = po[0]; let mX = 0, mY = 0; for (const p of o) { mX += p.x; mY += p.y; } mX /= o.length; mY /= o.length;
       if (mX < 0 || mY < 0 || mX >= E || mY >= E) continue;                       // komşu karoda çizilecek
@@ -47,14 +47,14 @@ async function buildings(x, y, elev, lod) {
   return { pos: new Float64Array(P), nor: new Float32Array(Nn), st: new Float32Array(S), col: new Uint8Array(C), idx: new Uint32Array(I), foot: new Float32Array(F) };
 }
 async function paint(x, y, level) {
-  const s = 2 ** (level - 14), vt = await tile(Math.floor(x / s), Math.floor(y / s)), W = 512, c = new OffscreenCanvas(W, W), g = c.getContext('2d');
+  const s = 2 ** (level - 14), vt = await tile(Math.floor(x / s), Math.floor(y / s)), W = 512, c = new OffscreenCanvas(W, W), g = c.getContext('2d'); g.translate(0, W); g.scale(1, -1); // WebGL, ImageBitmap'i çevirmez
   if (vt) { const ox = ((x / s) % 1) * s * W, oy = ((y / s) % 1) * s * W, m = W * s / 2 ** 14 / (2445.98 * Math.cos(latOf(y / s, 14)) / 2 ** 14);
     const draw = (name, fn) => { const L = vt.layers[name]; if (!L) return; const e = W * s / L.extent; for (let i = 0; i < L.length; i++) { const f = L.feature(i), st = fn(f.properties, f.type); if (!st) continue; g.beginPath();
       for (const r of f.loadGeometry()) { r.forEach((p, j) => g[j ? 'lineTo' : 'moveTo'](p.x * e - ox, p.y * e - oy)); if (f.type === 3) g.closePath(); }
       if (st.f) { g.fillStyle = st.f; g.fill('evenodd'); } if (st.w) { g.strokeStyle = st.c; g.lineWidth = Math.max(.8, st.w * m); g.lineJoin = g.lineCap = 'round'; g.stroke(); } } };
     draw('landcover', p => p.class === 'wood' ? { f: 'rgba(38,58,28,.45)' } : p.class === 'grass' ? { f: 'rgba(74,92,48,.45)' } : p.class === 'sand' ? { f: 'rgba(200,184,146,.7)' } : null);
     draw('park', () => ({ f: 'rgba(52,76,36,.25)' }));
-    draw('water', () => ({ f: '#16404f' }));
+    draw('water', () => ({ f: 'rgba(27,49,64,.85)' }));
     draw('aeroway', (p, t) => p.class === 'apron' && t === 3 ? { f: 'rgba(140,140,136,.9)' } : p.class === 'taxiway' && t === 2 ? { c: 'rgba(96,96,95,.95)', w: 20 } : null);
     const w = { motorway: 13, trunk: 12, primary: 10, secondary: 8, tertiary: 7, minor: 5, service: 3 };
     draw('transportation', (p, t) => t === 2 && w[p.class] && p.brunnel !== 'tunnel' ? { c: w[p.class] > 9 ? 'rgba(92,92,94,.95)' : 'rgba(112,110,107,.85)', w: w[p.class] } : null);

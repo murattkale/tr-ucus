@@ -21,8 +21,8 @@ function light() { const t = $('oTime').value, d = new Date(); let h = { gun: 9,
 function sunEl(d) { const n = d / 864e5 - 10957.5, L = (280.46 + .9856474 * n) * D, g = (357.528 + .9856003 * n) * D, l = L + (1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * D, e = 23.439 * D, ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)), dec = Math.asin(Math.sin(e) * Math.sin(l)), st = (280.46062 + 360.98564737 * n + 29) * D, la = 41 * D; return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(st - ra)) / D; }
 
 async function begin() {
-  $('go').disabled = true; try {
-    snd.start(); ctl.mode = $('oCtl').value; if (ctl.mode === 'tilt' && !await ctl.enableTilt()) { ctl.mode = 'stick'; msg('Hareket sensörü açılamadı, ekran levyesi kullanılıyor.', 6000); }
+  $('go').disabled = true; let noTilt = false; try {
+    snd.start(); ctl.mode = $('oCtl').value; if (ctl.mode === 'tilt' && !await ctl.enableTilt()) { ctl.mode = 'stick'; noTilt = true; }
     say('Uçuş modeli hazırlanıyor…'); await fdmReady; say('Şehir yükleniyor…'); await ensureScene(); light();
     const el = sunEl(C.JulianDate.toDate(viewer.clock.currentTime)), day = Math.min(1, Math.max(0, (el + 6) / 14)); const hz = new C.Color(.05 + .66 * day, .06 + .73 * day, .10 + .77 * day); if (el < 12 && el > -4) { hz.red = Math.min(1, hz.red * 1.15); hz.blue *= .85; } world.setAir(day, hz, 38000); viewer.scene.light.intensity = 2.2;
     const wkt = +$('oWind').value; let o; const ap = AIRPORTS.find(a => a.id === start.ap); const e = start.end;
@@ -31,7 +31,7 @@ async function begin() {
     const wdir = ((ap ? (e === 'a' ? ap.hdg : ap.hdg + 180) : 30) + 25) % 360; sim?.free(); sim = null; sim = new Sim({ ...o, wind: { dir: wdir, kt: wkt }, gust: wkt ? Math.round(wkt / 8) + 1 : 0, assist: $('oAss').value }); sim.rwHdg = !start.air && !start.finalNm ? o.hdg : undefined; crashed = false; camH = o.hdg; view = 0; ctl.center();
     body.classList.toggle('tilt', ctl.mode === 'tilt'); for (const a of ['kolay', 'orta', 'gercek']) body.classList.toggle(a, sim.assist === a); info = sim.info(); frame(performance.now(), true);
     if (world.google) { say('Google 3B şehir yükleniyor…'); await settle(12000); if (ap) await world.calibrate(ap); } else await settle(16000);
-    body.classList.add('flying'); play(); $('gauges').getContext('2d'); msg(o.ft === undefined ? 'Freni bırak, gazı sonuna kadar aç.\n55 knotta levyeyi hafifçe çek.' : start.finalNm ? '65-70 knot tut. İki beyaz iki kırmızı PAPI: doğru süzülüş.' : 'Kontrol sende.', 7000); say('');
+    body.classList.add('flying'); play(); msg((noTilt ? 'Hareket sensörüne izin verilmedi, ekran levyesi açıldı.\nSafari’yi kapatıp yeniden açınca izni tekrar sorar.\n' : '') + (o.ft === undefined ? 'Freni bırak, gazı sonuna kadar aç.\n55 knotta levyeyi hafifçe çek.' : start.finalNm ? '65-70 knot tut. İki beyaz iki kırmızı PAPI: doğru süzülüş.' : 'Kontrol sende.'), noTilt ? 11000 : 7000); say('');
   } catch (e) { console.error(e); say(e.message || String(e)); } finally { $('go').disabled = false; } }
 async function settle(ms) { const t0 = performance.now(); await new Promise(r => { const f = () => { frame(performance.now(), true); const done = world.google ? world.google.tilesLoaded : viewer.scene.globe.tilesLoaded && !world.busy && !world.more; (performance.now() - t0 > ms || (performance.now() - t0 > 1500 && done)) ? r() : requestAnimationFrame(f); }; f(); }); }
 function play() { body.classList.remove('menu'); playing = true; last = performance.now(); requestAnimationFrame(loop); lock(); } let wl; async function lock() { try { wl = await navigator.wakeLock?.request('screen'); } catch { } }

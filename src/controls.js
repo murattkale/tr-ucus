@@ -1,4 +1,6 @@
 const $ = i => document.getElementById(i), cl = (x, a, b) => Math.min(b, Math.max(a, x)), curve = x => Math.sign(x) * (Math.abs(x) * .45 + Math.abs(x) ** 2.4 * .55);
+// iPhone yatayken açı 0/180 bildirilirse tutuş yönü yerçekiminden bulunur
+const angle = X => { let a = window.orientation ?? screen.orientation?.angle ?? 0; if (/iPhone/.test(navigator.userAgent) && innerWidth > innerHeight && a % 180 === 0) a = X >= 0 ? 90 : 270; return a; };
 export class Controls {
   constructor() { this.mode = 'stick'; this.x = this.y = this.yaw = 0; this.keys = {}; this.neutral = null; this.sens = 1;
     const drag = (el, fn, end) => { let id = null; el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); fn(e, el.getBoundingClientRect()); e.preventDefault(); }); el.addEventListener('pointermove', e => e.pointerId === id && fn(e, el.getBoundingClientRect())); for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, e => { if (e.pointerId === id) { id = null; end?.(); } }); };
@@ -6,7 +8,7 @@ export class Controls {
     drag($('rudder'), (e, r) => this.yaw = cl((e.clientX - r.left - r.width / 2) / (r.width * .42), -1, 1), () => this.yaw = 0);
     drag($('throttle'), (e, r) => this.onThr?.(cl(1 - (e.clientY - r.top - 18) / (r.height - 36), 0, 1)));
     addEventListener('keydown', e => { if (e.target.matches('input,select')) return; this.keys[e.code] = 1; this.onKey?.(e.code); if (/Arrow|Space/.test(e.code)) e.preventDefault(); }); addEventListener('keyup', e => this.keys[e.code] = 0); addEventListener('blur', () => this.keys = {});
-    this.ori = e => { if (e.beta === null) return; const d = Math.PI / 180, b = e.beta * d, g = e.gamma * d, X = -Math.cos(b) * Math.sin(g), Y = Math.sin(b), Z = Math.cos(b) * Math.cos(g), a = (screen.orientation?.angle ?? window.orientation ?? 0) * d; this.g = { x: X * Math.cos(a) - Y * Math.sin(a), y: X * Math.sin(a) + Y * Math.cos(a), z: Z }; if (!this.neutral) this.center(); };
+    this.ori = e => { if (e.beta === null) return; const d = Math.PI / 180, b = e.beta * d, g = e.gamma * d, X = -Math.cos(b) * Math.sin(g), Y = Math.sin(b), Z = Math.cos(b) * Math.cos(g), a = angle(X) * d; this.g = { x: X * Math.cos(a) - Y * Math.sin(a), y: X * Math.sin(a) + Y * Math.cos(a), z: Z }; if (!this.neutral) this.center(); };
   }
   async enableTilt() { try { const E = window.DeviceOrientationEvent; if (!E) return false; if (E.requestPermission && await E.requestPermission() !== 'granted') return false; removeEventListener('deviceorientation', this.ori); addEventListener('deviceorientation', this.ori); for (let i = 0; i < 15 && !this.g; i++) await new Promise(r => setTimeout(r, 100)); return !!this.g; } catch { return false; } }
   center() { if (this.g) this.neutral = Math.atan2(this.g.y, this.g.z); }

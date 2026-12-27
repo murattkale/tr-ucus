@@ -87,7 +87,7 @@ export class World {
   }
   async build(x, y, lod) {
     const old = this.tiles.get(x + '/' + y), t = { x, y, lod, lat: latOf(y + .5, 14), lon: lonOf(x + .5, 14) }; this.tiles.set(x + '/' + y, t); this.busy++;
-    try { const n = 33, d = await heightmap(x, y, 14, n), r = await ask({ t: 'b', x, y, lod, elev: { n, d } }); if (r) { t.foot = r.foot; const A = (T, c, v, z) => new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype[T], componentsPerAttribute: c, values: v, normalize: z });
+    try { const n = 33, d = await heightmap(x, y, 14, n), r = await ask({ t: 'b', x, y, lod, elev: { n, d } }); if (r) { t.foot = r.foot; t.n = r.pos.length / 3; const A = (T, c, v, z) => new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype[T], componentsPerAttribute: c, values: v, normalize: z });
         const geometry = new C.Geometry({ attributes: { position: A('DOUBLE', 3, r.pos), normal: A('FLOAT', 3, r.nor), st: A('FLOAT', 2, r.st), color: A('UNSIGNED_BYTE', 4, r.col, true) }, indices: r.idx, primitiveType: C.PrimitiveType.TRIANGLES, boundingSphere: C.BoundingSphere.fromVertices(r.pos) });
         t.prim = this.s.primitives.add(new C.Primitive({ asynchronous: false, compressVertices: false, allowPicking: false, modelMatrix: C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(t.lon, t.lat, 0)), geometryInstances: new C.GeometryInstance({ geometry }), appearance: this.mat })); }
     } catch (e) { console.warn('bina karosu', e); } finally { if (old?.prim) this.s.primitives.remove(old.prim); t.done = true; this.busy--; } }

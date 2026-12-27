@@ -1,0 +1,6 @@
+// ILS iğneleri: uçak eksenin sağındaysa çizgi solda, süzülüşün altındaysa çizgi yukarıda
+globalThis.document = { getElementById: () => null }; const { Nav } = await import('../src/nav.js'); const { AIRPORTS, onRunway } = await import('../src/data.js');
+let bad = 0; const ok = (n, c, x = '') => { bad += !c; console.log(c ? 'TAMAM ' : 'HATA  ', n, x); }, D = Math.PI / 180;
+for (const id of ['LTBA', 'LTFM', 'LTAC', 'LTCG']) for (const e of ['a', 'b']) { const ap = AIRPORTS.find(a => a.id === id), th = ap.rw[e], h = (e === 'a' ? ap.hdg : ap.hdg + 180) * D, at = (back, right, up) => { const n = -back * Math.cos(h) - right * Math.sin(h), ea = -back * Math.sin(h) + right * Math.cos(h); return [{ lat: th.lat + n / 111190, lon: th.lon + ea / (111320 * Math.cos(th.lat * D)) }, h / D, th.ft + up]; }, I = (...a) => Nav.prototype.ils(...at(...a));
+  const c = I(5556, 0, 1006), r = I(5556, 80, 1006), l = I(5556, -80, 1006), lo = I(5556, 0, 600); ok(`${id} ${th.n}`, c?.n === th.n && Math.abs(c.loc) < .3 && Math.abs(c.gs) < .3 && Math.abs(c.d - 3) < .1 && r.n === th.n && r.loc > .35 && l.n === th.n && l.loc < -.35 && lo.gs < -.7, c && `loc ${c.loc.toFixed(2)} gs ${c.gs.toFixed(2)} ${c.d.toFixed(2)} nm`); }
+process.exitCode = bad ? 1 : 0;

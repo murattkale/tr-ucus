@@ -1,6 +1,6 @@
-import { AIRPORTS, M2FT, bearing, offset, planeAt, onRunway } from './data.js';
+import { AIRPORTS, PLACES, M2FT, bearing, offset, planeAt, onRunway } from './data.js';
 import { heightmap, heightAt, mx, my, lonOf, latOf } from './elevation.js';
-import { bridges, hitBridge } from './bridges.js'; import { CAR_VS, CAR_FS } from './cars.js'; import { WATER } from './gl.js'; import { Traffic, walls } from './traffic.js';
+import { bridges, hitBridge, mk } from './bridges.js'; import { CAR_VS, CAR_FS } from './cars.js'; import { WATER } from './gl.js'; import { Traffic, walls } from './traffic.js';
 const C = window.Cesium, D = Math.PI / 180;
 const worker = new Worker(new URL('./city.worker.js', import.meta.url), { type: 'module' }); let seq = 0; const wait = new Map();
 worker.onmessage = e => { if (e.data.err) console.warn('karo', e.data.err); wait.get(e.data.id)?.(e.data.r); wait.delete(e.data.id); };
@@ -17,12 +17,14 @@ void main(){ vec3 n=normalize(v_n); float d=length(v_p); vec3 c=v_c.rgb; vec3 em
   float x0=mix(.22,.10,step(.6,tip)),y0=mix(.30,.18,step(.8,tip)); float w=smoothstep(x0,x0+.05,f.x)*smoothstep(1.-x0,.95-x0,f.x)*smoothstep(y0,y0+.05,f.y)*smoothstep(.84,.79,f.y)*step(0.,v_st.y); float cer=smoothstep(x0-.07,x0-.03,f.x)*smoothstep(1.07-x0,1.03-x0,f.x)*smoothstep(y0-.08,y0-.04,f.y)*smoothstep(.91,.87,f.y)*step(0.,v_st.y)-w;
   float bal=step(.5,tip)*step(.55,h(vec2(id.x,3.)))*smoothstep(.0,.03,f.y)*smoothstep(.30,.27,f.y)*step(1.,id.y); float far=smoothstep(.35,.9,aa); w=mix(w,.26,far); cer=mix(cer,0.,far); bal=mix(bal,0.,far);
   float perde=h(id+17.); vec3 cm=mix(vec3(.10,.13,.17),vec3(.42,.40,.36),step(.72,perde)*.7); c*=.93+.07*h(id*1.7+3.)*(1.-far); c=mix(c,vec3(.90,.89,.86),cer*.55); c=mix(c,c*.70,bal); c=mix(c,cm,w*.85); cam=w*(1.-step(.72,perde)*.6); c*=mix(.66,1.,smoothstep(0.,7.,v_st.y));
-  float lit=step(.62,h(id+floor(v_c.rg*50.))); vec3 lc=mix(vec3(1.,.70,.36),vec3(.92,.95,1.),step(.78,h(id+41.))); em=lc*w*lit*nite*.8; }
- else if(v_st.y>-150.){ vec2 q=floor(v_p.xy*0.); c*=.96+.04*sin(dot(v_c.rgb,vec3(91.,57.,33.))); }
+  float lit=step(.62,h(id+floor(v_c.rg*50.))); vec3 lc=mix(vec3(1.,.70,.36),vec3(.92,.95,1.),step(.78,h(id+41.))); em=lc*w*lit*nite*.8+c*vec3(1.,.66,.34)*exp(-max(v_st.y,0.)/7.5)*nite*(.55+.6*h(floor(v_c.gb*40.))); }
+ else if(v_st.y>-150.) em=c*vec3(1.,.70,.42)*nite*.05;
  if(v_st.y<-350.) { vec2 q=u_xy+(u_r*v_p).xy; float w=texture(u_noise,q/70.).g*.6+texture(u_noise,q/19.+u_t*.02).g*.4; if(w<1.-v_c.a*.72) discard; n=normalize(czm_normal*vec3(0.,0.,1.)); c=vec3(.86,.90,.92); } else if(v_st.y<-250.) em=vec3(.95,.20,.16)*nite*.95; else if(v_st.y<-150.) em=c*vec3(1.,.74,.44)*nite*.95*(.65+.35*n.z*-1.+.2);
  vec3 L=czm_lightDirectionEC; float l=max(dot(n,L),0.); vec3 up=normalize(czm_viewRotation*normalize(czm_viewerPositionWC)); float sky=.5+.5*dot(n,up);
  vec3 o=c*(u_sunC*l*.80+u_amb*(.36+.66*sky)); if(cam>0.){ float F=.05+.6*pow(1.-max(dot(n,V),0.),4.); vec3 R=reflect(-V,n); o=mix(o,u_haze*.9,F*cam); o+=u_sunC*pow(max(dot(R,L),0.),90.)*cam*1.2; } out_FragColor=vec4(o+em,1.); }`;
 const WVS = `in vec3 position3DHigh; in vec3 position3DLow; in float batchId; out vec3 v_p; void main(){ vec4 p=czm_computePosition(); vec4 e=czm_modelViewRelativeToEye*p; v_p=e.xyz; e.xyz*=.9965; gl_Position=czm_projection*e; }`;
+const LVS = `in vec3 position3DHigh; in vec3 position3DLow; in float batchId; out float v_a; out vec3 v_c; void main(){ vec4 p=czm_computePosition(); vec4 e=czm_modelViewRelativeToEye*p; float d=length(e.xyz); e.xyz*=.998; gl_Position=czm_projection*e; float s=1500./d; gl_PointSize=clamp(s,1.6,7.)*czm_pixelRatio; v_a=clamp(s*.9,.16,1.); float h=fract(sin(dot(position3DLow.xy,vec2(12.9898,78.233)))*43758.5453); v_c=h<.7?vec3(1.,.72,.38):vec3(1.,.90,.74); }`;
+const LFS = `in float v_a; in vec3 v_c; void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; out_FragColor=vec4(v_c*v_a*(1.25-r*.8),1.); }`;
 const WU = 'uniform sampler2D u_noise; uniform float u_day; uniform vec3 u_sunC; uniform vec3 u_haze; uniform vec3 u_zen; uniform vec3 u_sun; uniform float u_t; uniform float u_wind; uniform mat3 u_r; uniform vec2 u_xy;\n';
 const WFS = WU + 'in vec3 v_p;' + WATER + ` void main(){ vec3 e=u_r*v_p; float d=length(e); out_FragColor=vec4(deniz(u_noise,u_xy+e.xy,-e/d,d,u_t,u_wind,u_sun,u_sunC,u_haze,u_zen,u_day),1.); }`;
 // Uzak deniz ve yakın zeminde ince doku
@@ -58,13 +60,12 @@ export class World {
       this.blank = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
       const errorEvent = new C.Event(); errorEvent.addEventListener(e => { if (e.timesRetried < 3) e.retry = new Promise(r => setTimeout(() => r(true), 3000 * (e.timesRetried + 1))); });
       this.v.imageryLayers.addImageryProvider({ tileWidth: 512, tileHeight: 512, maximumLevel: this.lite ? 16 : 17, minimumLevel: 0, tilingScheme: merc, rectangle: C.Rectangle.fromDegrees(25.5, 35.8, 45, 42.3), hasAlphaChannel: true, errorEvent, credit: new C.Credit('© OpenStreetMap, OpenMapTiles, OpenFreeMap', true), getTileCredits: () => undefined, pickFeatures: () => undefined, requestImage: (x, y, z) => z < 14 ? Promise.resolve(this.blank) : ask({ t: 'p', x, y, z, sun: this.sun }).then(r => { if (!r) throw Error('harita karosu alınamadı'); return r; }) });
-      g.maximumScreenSpaceError = this.lite ? 2.6 : 1.9; g.tileCacheSize = this.lite ? 80 : 160;
+      g.maximumScreenSpaceError = this.lite ? 2.6 : 1.9; g.tileCacheSize = this.lite ? 80 : 110;
       this.mat = new C.Appearance({ closed: false, translucent: false, renderState: { depthTest: { enabled: true }, depthMask: true, cull: { enabled: false } }, vertexShaderSource: VS, fragmentShaderSource: FS });
       const k = this.sky, app = (vs, fs, extra) => { const a = new C.Appearance({ closed: false, translucent: false, renderState: { depthTest: { enabled: true }, depthMask: true, cull: { enabled: false } }, vertexShaderSource: vs, fragmentShaderSource: fs }); a.uniforms = { u_day: 1, u_t: 0, u_sunC: k.sunC, u_amb: k.amb, u_haze: k.haze, ...extra }; return a; };
-      this.xy = new C.Cartesian2(); this.mat = app(VS, FS, { u_noise: k.noise, u_r: k.r, u_xy: this.xy }); this.matCar = app(CAR_VS, CAR_FS); this.matSea = app(WVS, WFS, { u_noise: k.noise, u_zen: k.zen, u_sun: k.sunL, u_wind: 5, u_r: k.r, u_xy: this.xy });
+      this.xy = new C.Cartesian2(); this.mat = app(VS, FS, { u_noise: k.noise, u_r: k.r, u_xy: this.xy }); this.matCar = app(CAR_VS, CAR_FS); this.matLamp = app(LVS, LFS); this.matLamp.uniforms = {}; this.matSea = app(WVS, WFS, { u_noise: k.noise, u_zen: k.zen, u_sun: k.sunL, u_wind: 5, u_r: k.r, u_xy: this.xy });
       this.gm = new C.Material({ translucent: false, fabric: { uniforms: { nz: C.Material.DefaultImageId, rr: [1, 0, 0, 0, 1, 0, 0, 0, 1], uxy: { x: 0, y: 0 }, par: { x: 0, y: 0, z: 1, w: 1 }, sun: { x: 0, y: 0, z: 1 }, sunC: { x: 1, y: 1, z: 1 }, haze: { x: 1, y: 1, z: 1 }, zen: { x: 1, y: 1, z: 1 } }, source: GLOBE } }); this.gm.uniforms.nz = k.noise; g.material = this.gm;
     }
-    for (const ap of AIRPORTS) this.runway(ap);
     if (!this.google) { for (const b of bridges()) { this.mesh(b, b.lat, b.lon); if (b.cars) this.mesh(b.cars, b.lat, b.lon, this.matCar); this.beacons(b); } const ex = await fetch('./extra.json').then(r => r.json()).catch(() => null); this.traffic = new Traffic(this, ex); this.extra = ex; }
   }
   beacons(b) { const L = (this.bc ??= [])[this.bc.length] = this.s.primitives.add(new C.PointPrimitiveCollection()); for (const [la, lo, m] of b.tops) L.add({ position: this.pos(la, lo, m), color: C.Color.RED, pixelSize: 5, scaleByDistance: new C.NearFarScalar(500, 1.2, 15000, .5) }); }
@@ -81,14 +82,22 @@ export class World {
     const L = this.s.primitives.add(new C.PointPrimitiveCollection()); const add = (p, m, col, px) => L.add({ position: this.pos(p.lat, p.lon, m), color: C.Color.fromCssColorString(col), pixelSize: px, scaleByDistance: new C.NearFarScalar(200, 1.2, 9000, .35) });
     for (let s = 0; s <= ap.len; s += 60) for (const e of [-1, 1]) add(offset(offset(a, ap.hdg, s), ap.hdg + 90, e * (w / 2 + 2)), planeAt(ap, s) + .5, '#fff2cf', 4);
     for (let i = -8; i <= 8; i++) for (const [q, s, f] of [[a, -2, 1], [b, ap.len + 2, -1]]) add(offset(offset(a, ap.hdg, s), ap.hdg + 90, i * w / 17), planeAt(ap, s) + .4, i % 2 ? '#38ff6a' : '#ff3b30', 4);
-    for (const [s, hd, f] of [[300, ap.hdg, 1], [ap.len - 300, ap.hdg + 180, -1]]) for (let i = 0; i < 4; i++) { const p = offset(offset(a, ap.hdg, s), hd - 90, w / 2 + 15 + i * 9); this.papi.push({ pt: add(p, planeAt(ap, s) + .6, '#ffffff', 8), lat: p.lat, lon: p.lon, m: planeAt(ap, s), hd, lim: [3.5, 3.17, 2.83, 2.5][3 - i], red: null }); }
+    for (const [q, hd, ft] of [[a, ap.hdg + 180, a.ft], [b, ap.hdg, b.ft]]) for (let s = 30; s <= 720; s += 30) for (const t of s === 300 ? [-12, -8, -4, 0, 4, 8, 12] : [-1.5, 1.5]) add(offset(offset(q, hd, s), hd + 90, t), ft / 3.2808 + .8, '#fff7e0', 3.4);
+    for (const [s, hd, f] of [[300, ap.hdg, 1], [ap.len - 300, ap.hdg + 180, -1]]) for (let i = 0; i < 4; i++) { const p = offset(offset(a, ap.hdg, s), hd - 90, w / 2 + 15 + i * 9); this.papi.push({ pt: add(p, planeAt(ap, s) + .6, '#ffffff', 6), lat: p.lat, lon: p.lon, m: planeAt(ap, s), hd, lim: [3.5, 3.17, 2.83, 2.5][3 - i], red: null }); }
     (this.lights ??= []).push(L); (this.rwPrims ??= []).push(pr);
   }
+  // Yalnızca çevredeki pistler kurulur
+  runways(lat, lon) { this.near = AIRPORTS.filter(a => Math.hypot(a.rw.a.lat - lat, a.rw.a.lon - lon) < .9); this.rebuild(); }
+  rebuild() { for (const p of (this.rwPrims ?? []).concat(this.lights ?? [])) this.s.primitives.remove(p); this.rwPrims = []; this.lights = []; this.papi = []; this.near.forEach(x => this.runway(x)); this.setSocks(); }
+  // Rüzgâr tulumu ve yer adları
+  sock(ap) { if (!this.mat) return; const k = mk(), h = 7, sp = Math.min(1, (this.w?.wind ?? 0) / 16), dr = (1 - sp) * 1.25; k.beam([0, 0, -1], [0, 0, h], .18, .18, [235, 235, 235]); for (let i = 0; i < 5; i++) { const a = i / 5, b = (i + 1) / 5, L = 4.2, p = t => [L * t * Math.cos(dr), 0, h - L * t * Math.sin(dr)]; k.beam(p(a), p(b), 1 - a * .5, 1 - a * .5, i % 2 ? [245, 245, 240] : [230, 84, 22], -100, 1 - b * .5, 1 - b * .5); } const g = k.out(); for (const s of [330, ap.len - 330]) { const p = offset(offset(ap.rw.a, ap.hdg, s), ap.hdg + 90, ap.rw.w / 2 + 38), pr = this.mesh(g, p.lat, p.lon), q = new C.HeadingPitchRoll((((this.w?.dir ?? 0) + 180) - 90) * D, 0, 0); C.Transforms.headingPitchRollToFixedFrame(this.pos(p.lat, p.lon, planeAt(ap, s)), q, undefined, undefined, pr.modelMatrix); (this.socks ??= []).push(pr); } }
+  setSocks() { this.socks?.forEach(p => this.s.primitives.remove(p)); this.socks = []; for (const ap of this.near) this.sock(ap); }
+  names(on) { if (!this.lb) { this.lb = this.s.primitives.add(new C.LabelCollection({ scene: this.s })); for (const [t, la, lo, m] of PLACES) this.lb.add({ position: this.pos(la, lo, m), text: t, font: '600 15px "Avenir Next",system-ui,sans-serif', fillColor: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#0b1a26'), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, horizontalOrigin: C.HorizontalOrigin.CENTER, verticalOrigin: C.VerticalOrigin.BOTTOM, translucencyByDistance: new C.NearFarScalar(3500, 1, 9000, 0), scaleByDistance: new C.NearFarScalar(600, 1, 9000, .7), distanceDisplayCondition: new C.DistanceDisplayCondition(60, 9000), disableDepthTestDistance: 0 }); } this.lb.show = on; }
   // Google verisinde elipsoit-deniz seviyesi farkını pistin kendisinden ölçer
   async calibrate(ap) { if (!this.google) return; try { const pts = [.2, .35, .5, .65, .8].map(k => C.Cartographic.fromDegrees(ap.rw.a.lon + (ap.rw.b.lon - ap.rw.a.lon) * k, ap.rw.a.lat + (ap.rw.b.lat - ap.rw.a.lat) * k));
       this.rwPrims.concat(this.lights).forEach(p => p.show = false); const r = await Promise.race([this.s.sampleHeightMostDetailed(pts), new Promise((_, n) => setTimeout(n, 20000))]);
       const e = r.map((c, i) => c.height - planeAt(ap, ap.len * [.2, .35, .5, .65, .8][i])).filter(Number.isFinite).sort((x, y) => x - y), m = e[e.length >> 1];
-      if (Math.abs(m - ap.geoid) < 15) { this.geoid = m + .25; for (const p of this.rwPrims.concat(this.lights)) this.s.primitives.remove(p); this.rwPrims = []; this.lights = []; this.papi = []; AIRPORTS.forEach(x => this.runway(x)); }
+      if (Math.abs(m - ap.geoid) < 15) { this.geoid = m + .25; this.rebuild(); }
     } catch (e) { console.warn('kot ölçümü yapılamadı', e); } finally { this.rwPrims.concat(this.lights).forEach(p => p.show = true); } }
   ground(lat, lon) { // {m, water, rw}; Google'da çatılar da dahildir
     for (const ap of AIRPORTS) { const { s, t } = onRunway(ap, lat, lon); if (s > -80 && s < ap.len + 80 && Math.abs(t) < ap.rw.w / 2 + 40) return { m: planeAt(ap, s), rw: Math.abs(t) < ap.rw.w / 2 && s > 0 && s < ap.len ? ap : null, water: false }; }
@@ -104,10 +113,10 @@ export class World {
     for (const [k, t] of this.tiles) if (Math.hypot(t.x + .5 - X, t.y + .5 - Y) > R + 1.6 && t.done) { t.prims?.forEach(p => this.s.primitives.remove(p)); this.tiles.delete(k); }
   }
   mesh(r, lat, lon, mat = this.mat) { const A = (T, c, v, z) => new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype[T], componentsPerAttribute: c, values: v, normalize: z });
-    const geometry = new C.Geometry({ attributes: { position: A('DOUBLE', 3, r.pos), ...(r.nor && { normal: A('FLOAT', 3, r.nor) }), ...(r.st && { st: A('FLOAT', 2, r.st) }), ...(r.col && { color: A('UNSIGNED_BYTE', 4, r.col, true) }), ...(r.tan && { tangent: A('FLOAT', 3, r.tan), bitangent: A('FLOAT', 3, r.bit) }) }, indices: r.idx, primitiveType: C.PrimitiveType.TRIANGLES, boundingSphere: C.BoundingSphere.fromVertices(r.pos) });
+    const geometry = new C.Geometry({ attributes: { position: A('DOUBLE', 3, r.pos), ...(r.nor && { normal: A('FLOAT', 3, r.nor) }), ...(r.st && { st: A('FLOAT', 2, r.st) }), ...(r.col && { color: A('UNSIGNED_BYTE', 4, r.col, true) }), ...(r.tan && { tangent: A('FLOAT', 3, r.tan), bitangent: A('FLOAT', 3, r.bit) }) }, indices: r.idx, primitiveType: r.idx ? C.PrimitiveType.TRIANGLES : C.PrimitiveType.POINTS, boundingSphere: C.BoundingSphere.fromVertices(r.pos) });
     return this.s.primitives.add(new C.Primitive({ asynchronous: false, compressVertices: false, allowPicking: false, modelMatrix: C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat, 0)), geometryInstances: new C.GeometryInstance({ geometry }), appearance: mat })); }
   async build(x, y, lod) {
     const old = this.tiles.get(x + '/' + y), t = { x, y, lod, lat: latOf(y + .5, 14), lon: lonOf(x + .5, 14) }; this.tiles.set(x + '/' + y, t); this.busy++;
-    try { const n = 33, d = await heightmap(x, y, 14, n), r = await ask({ t: 'b', x, y, lod, elev: { n, d } }); if (!r || r.part) t.again = r?.part ? performance.now() + 6000 : 0; if (r?.pos) { t.foot = r.foot; t.n = r.pos.length / 3; t.prims = []; if (r.idx.length) t.prims.push(this.mesh(r, t.lat, t.lon)); if (r.water) t.prims.push(this.mesh(r.water, t.lat, t.lon, this.matSea)); if (r.cars) t.prims.push(this.mesh(r.cars, t.lat, t.lon, this.matCar)); }
+    try { const n = 33, d = await heightmap(x, y, 14, n), r = await ask({ t: 'b', x, y, lod, elev: { n, d } }); if (!r || r.part) t.again = r?.part ? performance.now() + 6000 : 0; if (r?.pos) { t.foot = r.foot; t.n = r.pos.length / 3; t.prims = []; if (r.idx.length) t.prims.push(this.mesh(r, t.lat, t.lon)); if (r.water) t.prims.push(this.mesh(r.water, t.lat, t.lon, this.matSea)); if (r.cars) t.prims.push(this.mesh(r.cars, t.lat, t.lon, this.matCar)); if (r.lamps && this.sun[2]) t.prims.push(this.mesh(r.lamps, t.lat, t.lon, this.matLamp)); }
     } catch (e) { console.warn('bina karosu', e); } finally { old?.prims?.forEach(p => this.s.primitives.remove(p)); t.done = true; this.busy--; } }
 }

@@ -112,6 +112,19 @@ for s in(1,-1):
     p.orient=False; p.grid(3,G); p.grid(3,[g[::-1] for g in G]); p.orient=True
 p.done()
 p=Part('disk',H); G=[[(-40,r*math.cos(t),33+r*math.sin(t)) for t in [2*math.pi*k/32 for k in range(33)]] for r in(6,37.5)]; p.orient=False; p.grid(5,G); p.grid(5,G[::-1]); p.done()
+# kokpit iç çerçevesi: yalnızca içeriden görünüşte çizilir
+p=Part('kokpit',(0,0,0)); p.orient=False
+def box(m,a,b,w,h):
+    dx=[b[i]-a[i] for i in range(3)]; l=math.sqrt(sum(k*k for k in dx)); d=[k/l for k in dx]; r=(0,0,1) if abs(d[2])<.9 else (1,0,0)
+    u=[d[1]*r[2]-d[2]*r[1],d[2]*r[0]-d[0]*r[2],d[0]*r[1]-d[1]*r[0]]; n=math.sqrt(sum(k*k for k in u)); u=[k/n for k in u]; v=[u[1]*d[2]-u[2]*d[1],u[2]*d[0]-u[0]*d[2],u[0]*d[1]-u[1]*d[0]]
+    q=lambda p,i,j:tuple(p[k]+u[k]*i*w/2+v[k]*j*h/2 for k in range(3)); c=[(-1,-1),(1,-1),(1,1),(-1,1)]
+    for i in range(4):
+        e,f=c[i],c[(i+1)%4]; G=[[q(a,*e),q(a,*f)],[q(b,*e),q(b,*f)]]; p.grid(m,G); p.grid(m,[g[::-1] for g in G])
+for s in(1,-1):
+    box(3,(13,s*20.5,48),(33,s*17.5,74),1.7,2.6); box(3,(33,s*17.5,74),(66,s*18,75.5),2.2,2.2); box(3,(13,s*20.8,48.5),(66,s*21.6,48.5),1.6,2.4); box(3,(58,s*21.2,48),(56,s*18,75),3,2.6)
+box(3,(33,-17.5,74.4),(33,17.5,74.4),2.2,2.2); box(4,(20,0,49),(33,0,74),.45,.45)
+box(3,(31,-.8,71.5),(31,.8,71.5),1.6,1.8); box(3,(35,-15,73),(35,-4,73),.7,5); box(3,(35,4,73),(35,15,73),.7,5)
+p.done()
 while len(buf)%4: buf.append(0)
 g=dict(asset=dict(version='2.0',generator='tr-ucus'),scene=0,scenes=[dict(nodes=[len(nodes)])],nodes=nodes+[dict(name='ucak',children=list(range(len(nodes))))],meshes=meshes,accessors=accs,bufferViews=views,buffers=[dict(byteLength=len(buf))],
  materials=[dict(name=n,pbrMetallicRoughness=dict(baseColorFactor=c,metallicFactor=m,roughnessFactor=r),**(dict(alphaMode='BLEND') if c[3]<1 else {})) for n,c,m,r in mats])

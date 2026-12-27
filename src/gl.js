@@ -14,9 +14,9 @@ export function noiseTexture(context) { const t = new C.Texture({ context, width
 // xy: dünya metresi, V: göze doğru birim (ENU)
 export const WATER = `
 vec3 deniz(sampler2D nz, vec2 xy, vec3 V, float dist, float t, float wind, vec3 sun, vec3 sunC, vec3 haze, vec3 zen, float day){
- vec2 w=vec2(t*1.3,t*.9); vec2 a=(texture(nz,(xy+w)/384.).ba-.5)*1.2+(texture(nz,(xy.yx-w*1.7)/96.).ba-.5)+(texture(nz,(xy+w.yx*2.)/2048.).ba-.5)*.8;
- float rough=clamp(.12+wind*.016,.12,.6), f=1./(1.+dist/1800.); vec3 n=normalize(vec3(-a*rough*(.35+.65*f),1.));
- float c=max(dot(n,V),0.03); float F=.02+.98*pow(1.-c,5.); F=min(F,mix(.72,.52,smoothstep(400.,5000.,dist)));
+ vec2 w=vec2(t*1.3,t*.9); vec2 a=(texture(nz,(xy+w)/384.).ba-.5)*1.2+(texture(nz,(xy.yx-w*1.7)/96.).ba-.5)+(texture(nz,(xy+w.yx*2.)/2048.).ba-.5)*.6+(texture(nz,(xy.yx+w*.8)/27.).ba-.5)*.8*(1.-smoothstep(100.,900.,dist));
+ float rough=clamp(.07+wind*.015,.08,.55), f=1./(1.+dist/1800.); vec3 n=normalize(vec3(-a*rough*(.35+.65*f),1.));
+ float c=max(dot(n,V),0.03); float F=.02+.98*pow(1.-c,5.); F=F/(1.+F*mix(.45,.95,smoothstep(400.,5000.,dist)));
  vec3 R=reflect(-V,n); R.z=abs(R.z); vec3 sky=mix(haze,zen,clamp(.12+R.z*1.8,0.,1.))*.92;
  float pat=texture(nz,xy/6144.).g; vec3 deep=mix(vec3(.018,.085,.115),vec3(.030,.135,.155),pat)*(.06+.94*day);
  vec3 col=mix(deep*(.55+.45*length(sunC)/1.6),sky,F*.85);

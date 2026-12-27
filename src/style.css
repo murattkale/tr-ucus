@@ -17,3 +17,11 @@ h1{font-size:34px;line-height:1.05;margin:0}#sub{margin:4px 0 14px;color:#c5d4dd
 #hud::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(min(23vh,130px) + var(--b) + 20px);background:linear-gradient(#3a3c3d,#1b1d1e 12px,#26292b);border-radius:50%/26px 26px 0 0;display:none}#hud.cockpit::before{display:block}
 
 #now{margin:0 0 8px;color:#ffd27a;min-height:21px;max-width:900px}
+#cities{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}#cities button{min-height:38px;background:#12293a;font-size:14px}#cities button.on{background:#e8a21c}
+#map{display:none;pointer-events:auto;touch-action:none;left:50%;transform:translateX(-50%);top:max(60px,calc(env(safe-area-inset-top) + 56px));width:min(46vw,430px);height:min(52vh,280px);border-radius:10px;border:2px solid #ffffff66;background:#1b3a50}
+#nd{display:none;left:50%;transform:translateX(-50%);bottom:calc(min(23vh,130px) + var(--b) + 30px);background:#0b1a26c0;padding:4px 12px;border-radius:7px;font-size:14px;font-weight:600}
+#ils{display:none;right:var(--r);top:calc(max(8px,env(safe-area-inset-top)) + 52px);background:#0b1a26b8;border-radius:8px;padding:6px 8px;gap:8px;align-items:center;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}#ilsB{position:relative;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#fff 0 2px,#060707 3px);border:2px solid #34383b;overflow:hidden}#ilsB i{position:absolute;background:#ffae1a}#loc{top:4px;bottom:4px;width:3px;margin-left:-1.5px;left:50%}#gsl{left:4px;right:4px;height:3px;margin-top:-1.5px;top:50%}
+#help{max-width:900px;margin:6px 0;color:#c5d4dd}#help summary{min-height:36px;cursor:pointer;color:#f3f6f7;font-weight:600}#help p{margin:4px 0}
+#gauges,#side,#throttle,#rudder,#stick{transition:opacity .25s}.look #gauges,.look #hud.cockpit::before{opacity:.12}#top nav button{padding:0 11px}
+#starts button{line-height:1.25;font-size:15px;padding:8px 12px}#starts small{font-size:12.5px;color:#c5d4dd}#starts button.on small{color:#2a2008}
+.haritali #credit{max-width:calc(50vw - min(23vw,215px) - 20px)}

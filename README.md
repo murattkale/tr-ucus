@@ -6,6 +6,7 @@ Tarayıcıda çalışan Cessna 172 simülatörü. Fizik: JSBSim (WebAssembly). G
 - Eğerek kontrol için adres **https** olmalı.
 - Google 3B: menüye anahtar yazılır ya da derlemede `VITE_GOOGLE_KEY` verilir. Anahtar tarayıcıda görünür; Google Cloud'da site adresiyle ve günlük kotayla sınırlandırılmalıdır.
 - Uçak: `wasm/gen_c172.py` (fizik), `wasm/gen_model.py` (3B). Motor: `wasm/build.sh`.
+- Simge yapılar: `src/bridges.js` (köprüler, Çamlıca Kulesi) ve `wasm/gen_landmarks.py` ile OSM'den üretilen `public/landmarks.json` (camiler, Galata Kulesi, Kız Kulesi). `landmarks.json` ODbL lisanslıdır (© OpenStreetMap katkıcıları).
 
 ## Kaynaklar ve lisanslar
 JSBSim (LGPL-2.1, https://github.com/JSBSim-Team/jsbsim, değiştirilmedi; köprü ve derleme betiği `wasm/` içinde), CesiumJS (Apache-2.0), Mapbox vector-tile ve pbf (BSD-3), earcut (ISC), arazi: Mapzen/AWS Terrain Tiles, uydu: Sentinel-2 cloudless 2016 / EOX, harita: OpenStreetMap (ODbL), OpenMapTiles, OpenFreeMap, pistler: OurAirports.

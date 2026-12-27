@@ -1,5 +1,6 @@
 import { AIRPORTS, M2FT, bearing, offset, planeAt, onRunway } from './data.js';
 import { heightmap, heightAt, mx, my, lonOf, latOf } from './elevation.js';
+import { bridges, hitBridge } from './bridges.js';
 const C = window.Cesium, D = Math.PI / 180;
 const worker = new Worker(new URL('./city.worker.js', import.meta.url), { type: 'module' }); let seq = 0; const wait = new Map();
 worker.onmessage = e => { if (e.data.err) console.warn('karo', e.data.err); wait.get(e.data.id)?.(e.data.r); wait.delete(e.data.id); };
@@ -16,6 +17,7 @@ void main(){ vec3 n=normalize(v_n); float d=length(v_p); vec3 c=v_c.rgb; vec3 em
   float w=smoothstep(.22,.27,f.x)*smoothstep(.78,.73,f.x)*smoothstep(.28,.33,f.y)*smoothstep(.82,.77,f.y)*step(0.,v_st.y);
   w=mix(w,.26,smoothstep(.35,.9,aa)); c=mix(c,vec3(.17,.21,.25),w*.8); c*=mix(.75,1.,smoothstep(0.,5.,v_st.y));
   em=vec3(1.,.72,.38)*w*step(.62,h(id+floor(v_c.rg*50.)))*(1.-u_day)*.75; }
+ if(v_st.y<-250.) em=vec3(.95,.20,.16)*(1.-u_day)*.95; else if(v_st.y<-150.) em=c*vec3(1.,.74,.44)*(1.-u_day)*.95*(.65+.35*n.z*-1.+.2);
  float l=max(dot(n,czm_lightDirectionEC),0.); vec3 up=normalize(czm_viewRotation*normalize(czm_viewerPositionWC)); float sky=.5+.5*dot(n,up);
  c*=mix(.035,1.,u_day)*(l*.72*vec3(1.05,1.,.92)+sky*.42*vec3(.86,.94,1.08)); c+=em; float k=1.-exp(-d*3.0/u_vis); out_FragColor=vec4(mix(c,u_haze,k),1.); }`;
 
@@ -31,6 +33,7 @@ function runwayTexture(ap) {
     g.save(); g.translate(128, 66 * sy); g.scale(sx, -sy); g.scale(-1, 1); g.rotate(0); g.scale(1, 1.6); g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.scale(-1, 1); g.fillText(name.slice(0, 2), 0, 5); g.restore(); g.restore(); };
   end(false, ap.rw.a.n); end(true, ap.rw.b.n); return c; }
 
+const lodOf = d => d < 1.25 ? 0 : d < 2.2 ? 1 : 2;
 export class World {
   constructor(viewer, { googleKey, lite }) { this.v = viewer; this.s = viewer.scene; this.lite = lite; this.key = googleKey; this.tiles = new Map(); this.busy = 0; this.geoid = 0; this.papi = []; }
   async init() {
@@ -50,8 +53,10 @@ export class World {
       this.mat.uniforms = { u_day: 1, u_haze: new C.Cartesian3(.7, .78, .86), u_vis: 40000 };
     }
     for (const ap of AIRPORTS) this.runway(ap);
+    if (!this.google) for (const b of bridges()) this.mesh(b, b.lat, b.lon), this.beacons(b);
   }
-  setAir(day, haze, vis) { this.day = day; const L = this.v.imageryLayers; for (let i = 0; i < L.length; i++) L.get(i).brightness = .10 + .90 * day; this.s.globe.baseColor = new C.Color(.36 * (.1 + .9 * day), .38 * (.1 + .9 * day), .31 * (.1 + .9 * day)); const u = this.mat?.uniforms; if (u) { u.u_day = day; u.u_haze = new C.Cartesian3(haze.red, haze.green, haze.blue); u.u_vis = vis; } }
+  beacons(b) { const L = (this.bc ??= [])[this.bc.length] = this.s.primitives.add(new C.PointPrimitiveCollection()); for (const [la, lo, m] of b.tops) L.add({ position: this.pos(la, lo, m), color: C.Color.RED, pixelSize: 5, scaleByDistance: new C.NearFarScalar(500, 1.2, 15000, .5) }); }
+  setAir(day, haze, vis) { this.day = day; this.bc?.forEach(b => b.show = day < .6); const L = this.v.imageryLayers; for (let i = 0; i < L.length; i++) L.get(i).brightness = .10 + .90 * day; this.s.globe.baseColor = new C.Color(.36 * (.1 + .9 * day), .38 * (.1 + .9 * day), .31 * (.1 + .9 * day)); const u = this.mat?.uniforms; if (u) { u.u_day = day; u.u_haze = new C.Cartesian3(haze.red, haze.green, haze.blue); u.u_vis = vis; } }
   // Deniz seviyesine göre metre -> sahne konumu
   pos(lat, lon, m, out) { return C.Cartesian3.fromDegrees(lon, lat, m + this.geoid, undefined, out); }
   runway(ap) {
@@ -77,18 +82,19 @@ export class World {
     if (this.google) { const h = this.google.getHeight(C.Cartographic.fromDegrees(lon, lat, 0, this._c ??= new C.Cartographic()), this.s); if (h === undefined) return null; const m = h - this.geoid; return { m, water: m < .8 }; }
     const m = heightAt(lat, lon); return m === null ? null : { m, water: m < .3 };
   }
-  hitBuilding(lat, lon, m) { if (this.google) return false; const x = mx(lon, 14) | 0, y = my(lat, 14) | 0, t = this.tiles.get(x + '/' + y); if (!t?.foot) return false; const e = (lon - t.lon) * D * 6378137 * Math.cos(t.lat * D), n = (lat - t.lat) * D * 6378137, f = t.foot; for (let i = 0; i < f.length; i += 5) if (e > f[i] - 2 && n > f[i + 1] - 2 && e < f[i + 2] + 2 && n < f[i + 3] + 2 && m < f[i + 4]) return true; return false; }
+  hitBuilding(lat, lon, m) { if (this.google) return false; const hb = hitBridge(lat, lon, m); if (hb) return hb; const x = mx(lon, 14) | 0, y = my(lat, 14) | 0, t = this.tiles.get(x + '/' + y); if (!t?.foot) return false; const e = (lon - t.lon) * D * 6378137 * Math.cos(t.lat * D), n = (lat - t.lat) * D * 6378137, f = t.foot; for (let i = 0; i < f.length; i += 5) if (e > f[i] - 2 && n > f[i + 1] - 2 && e < f[i + 2] + 2 && n < f[i + 3] + 2 && m < f[i + 4]) return true; return false; }
   update(lat, lon, m) {
     for (const p of this.papi) { const dy = (lat - p.lat) * D * 6378137, dx = (lon - p.lon) * D * 6378137 * Math.cos(lat * D), d = Math.hypot(dx, dy), red = Math.atan2(m - p.m, d) / D < p.lim, vis = Math.cos(Math.atan2(-dx, -dy) - p.hd * D) > .3; if (vis !== p.vis) p.pt.show = p.vis = vis; if (red !== p.red) { p.red = red; p.pt.color = red ? C.Color.fromCssColorString('#ff2418') : C.Color.WHITE; } }
     if (this.google) return; const X = mx(lon, 14), Y = my(lat, 14), R = 3, need = [];
-    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const x = (X | 0) + i, y = (Y | 0) + j, d = Math.hypot(x + .5 - X, y + .5 - Y); const T = this.tiles.get(x + '/' + y); if (d < R + .3 && (!T || (T.done && T.lod && d < 1.3))) need.push([d, x, y]); }
-    this.more = need.length > 2; need.sort((a, b) => a[0] - b[0]); for (const [, x, y] of need) { if (this.busy > 1) break; this.build(x, y, Math.hypot(x + .5 - X, y + .5 - Y) < 1.6 ? 0 : 1); }
+    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const x = (X | 0) + i, y = (Y | 0) + j, d = Math.hypot(x + .5 - X, y + .5 - Y); const T = this.tiles.get(x + '/' + y); if (d < R + .3 && (!T || (T.done && T.lod > lodOf(d + .25)))) need.push([d, x, y]); }
+    this.more = need.length > 2; need.sort((a, b) => a[0] - b[0]); for (const [, x, y] of need) { if (this.busy > 1) break; this.build(x, y, lodOf(Math.hypot(x + .5 - X, y + .5 - Y))); }
     for (const [k, t] of this.tiles) if (Math.hypot(t.x + .5 - X, t.y + .5 - Y) > R + 1.6 && t.done) { if (t.prim) this.s.primitives.remove(t.prim); this.tiles.delete(k); }
   }
+  mesh(r, lat, lon) { const A = (T, c, v, z) => new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype[T], componentsPerAttribute: c, values: v, normalize: z });
+    const geometry = new C.Geometry({ attributes: { position: A('DOUBLE', 3, r.pos), normal: A('FLOAT', 3, r.nor), st: A('FLOAT', 2, r.st), color: A('UNSIGNED_BYTE', 4, r.col, true) }, indices: r.idx, primitiveType: C.PrimitiveType.TRIANGLES, boundingSphere: C.BoundingSphere.fromVertices(r.pos) });
+    return this.s.primitives.add(new C.Primitive({ asynchronous: false, compressVertices: false, allowPicking: false, modelMatrix: C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat, 0)), geometryInstances: new C.GeometryInstance({ geometry }), appearance: this.mat })); }
   async build(x, y, lod) {
     const old = this.tiles.get(x + '/' + y), t = { x, y, lod, lat: latOf(y + .5, 14), lon: lonOf(x + .5, 14) }; this.tiles.set(x + '/' + y, t); this.busy++;
-    try { const n = 33, d = await heightmap(x, y, 14, n), r = await ask({ t: 'b', x, y, lod, elev: { n, d } }); if (r) { t.foot = r.foot; t.n = r.pos.length / 3; const A = (T, c, v, z) => new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype[T], componentsPerAttribute: c, values: v, normalize: z });
-        const geometry = new C.Geometry({ attributes: { position: A('DOUBLE', 3, r.pos), normal: A('FLOAT', 3, r.nor), st: A('FLOAT', 2, r.st), color: A('UNSIGNED_BYTE', 4, r.col, true) }, indices: r.idx, primitiveType: C.PrimitiveType.TRIANGLES, boundingSphere: C.BoundingSphere.fromVertices(r.pos) });
-        t.prim = this.s.primitives.add(new C.Primitive({ asynchronous: false, compressVertices: false, allowPicking: false, modelMatrix: C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(t.lon, t.lat, 0)), geometryInstances: new C.GeometryInstance({ geometry }), appearance: this.mat })); }
+    try { const n = 33, d = await heightmap(x, y, 14, n), r = await ask({ t: 'b', x, y, lod, elev: { n, d } }); if (r) { t.foot = r.foot; t.n = r.pos.length / 3; t.prim = this.mesh(r, t.lat, t.lon); }
     } catch (e) { console.warn('bina karosu', e); } finally { if (old?.prim) this.s.primitives.remove(old.prim); t.done = true; this.busy--; } }
 }

@@ -1,0 +1,44 @@
+// Köprüler ve büyük kuleler. Eksen ve ayak konumları OSM'den, ölçüler yayımlanmış değerlerden (metre).
+const D = Math.PI / 180, KY = 111190;
+const B = [
+  { ad: '15 Temmuz Şehitler Köprüsü', a: [41.05099, 29.02866], b: [41.03999, 29.04011], t: [[41.049477, 29.030305], [41.041827, 29.038245]], w: 33.4, z: 64, top: 165, foot: 0, side: true, leg: 6, c: [150, 156, 160] },
+  { ad: 'Fatih Sultan Mehmet Köprüsü', a: [41.09099, 29.05427], b: [41.0916, 29.06806], t: [[41.09100, 29.05494], [41.0916, 29.06785]], w: 39, z: 64, top: 165, foot: 35, side: false, leg: 6, c: [150, 156, 160] },
+  { ad: 'Yavuz Sultan Selim Köprüsü', a: [41.20768, 29.10166], b: [41.1985, 29.12187], span: 1408, w: 58.5, z: 66, top: 322, foot: 0, side: true, stay: true, leg: 11, c: [196, 197, 194] },
+  { ad: 'Haliç Köprüsü', a: [41.03985, 28.9389], b: [41.04748, 28.94505], w: 58, z: 22, piers: 8, c: [165, 164, 160] },
+  { ad: 'Haliç Metro Köprüsü', a: [41.01934, 28.96344], b: [41.02602, 28.96988], span: 180, w: 12.6, z: 13, top: 65, foot: -5, mast: true, leg: 3, piers: 8, c: [226, 226, 222] },
+  { ad: 'Galata Köprüsü', a: [41.01822, 28.97187], b: [41.02187, 28.9745], w: 42, z: 7, piers: 10, c: [120, 128, 134] },
+  { ad: 'Atatürk Köprüsü', a: [41.0228, 28.9638], b: [41.0256, 28.9665], w: 25, z: 6, piers: 9, c: [140, 142, 140] },
+];
+function mk() { const P = [], Nn = [], S = [], C = [], I = [];
+  const quad = (p, n, c, s) => { const v = P.length / 3; for (const q of p) { P.push(...q); Nn.push(...n); S.push(0, s); C.push(c[0], c[1], c[2], 255); } I.push(v, v + 1, v + 2, v, v + 2, v + 3); };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
+  // iki nokta arasında dikdörtgen kesitli çubuk (w: yatay, h: diğer), uçta w1,h1
+  const beam = (a, b, w, h, c, s = -100, w1 = w, h1 = h, ref = [0, 0, 1]) => { const d = nm(sub(b, a)); let u = cross(d, ref); if (Math.hypot(...u) < .05) u = cross(d, [ref[1] || 1, ref[0], 0]); u = nm(u); const v = nm(cross(u, d)), at = (p, i, j, W, H) => p.map((x, k) => x + u[k] * i * W / 2 + v[k] * j * H / 2), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]], A = q.map(([i, j]) => at(a, i, j, w, h)), Z = q.map(([i, j]) => at(b, i, j, w1, h1)); const N4 = [v.map(x => -x), u, v, u.map(x => -x)]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad([A[i], A[j], Z[j], Z[i]], N4[i], c, s); } quad(A, d.map(x => -x), c, s); quad(Z, d, c, s); };
+  return { beam, quad, out: () => ({ pos: new Float64Array(P), nor: new Float32Array(Nn), st: new Float32Array(S), col: new Uint8Array(C), idx: new Uint32Array(I) }) }; }
+for (const b of B) { b.lat = (b.a[0] + b.b[0]) / 2; b.lon = (b.a[1] + b.b[1]) / 2; b.k = 111320 * Math.cos(b.lat * D); const e = (b.b[1] - b.a[1]) * b.k, n = (b.b[0] - b.a[0]) * KY; b.L = Math.hypot(e, n); b.u = [e / b.L, n / b.L]; b.s = p => (p[1] - b.lon) * b.k * b.u[0] + (p[0] - b.lat) * KY * b.u[1]; b.T = b.t ? b.t.map(b.s).sort((x, y) => x - y) : b.span ? [-b.span / 2, b.span / 2] : []; b.deck = s => b.z + (b.top > 100 ? 3.5 : 1.5) * (1 - (2 * s / b.L) ** 2); }
+export function bridges() { return [...B.map(b => {
+  const g = mk(), { u, w, L, T, c } = b, X = (s, t, z) => [u[0] * s + u[1] * t, u[1] * s - u[0] * t, z], ref = [0, 0, 1], big = b.top > 100, dh = big ? (b.stay ? 5.5 : 3) : 2, tops = [];
+  const N = Math.ceil(L / 60); for (let i = 0; i < N; i++) { const a = -L / 2 + L * i / N, z = -L / 2 + L * (i + 1) / N; g.beam(X(a, 0, b.deck(a) - dh / 2), X(z, 0, b.deck(z) - dh / 2), w, dh, c); g.beam(X(a, 0, b.deck(a) + .1), X(z, 0, b.deck(z) + .1), w * .86, .2, [62, 63, 66]); for (const t of [-1, 1]) g.beam(X(a, t * w * .485, b.deck(a) + .6), X(z, t * w * .485, b.deck(z) + .6), .35, 1.2, [190, 192, 192], -300); }
+  for (let s = -L / 2 + 6; s < L / 2; s += 12) for (const t of big ? [-.29, -.15, .15, .29] : w > 20 ? [-.2, .2] : []) g.beam(X(s, t * w, b.deck(s) + .26), X(s + 5, t * w, b.deck(s + 5) + .26), .5, .12, [225, 225, 220]);
+  if (big) for (let s = -L / 2; s < L / 2; s += 45) for (const t of [-1, 1]) g.beam(X(s, t * w * .46, b.deck(s)), X(s, t * w * .46, b.deck(s) + 9), .35, .35, [170, 172, 174]);
+  const top = b.top - 3;
+  if (T.length && !b.mast) { const off = b.stay ? 0 : w / 2 - 1, spread = b.stay ? w / 2 + 9 : w / 2 + 2, legT = z => b.stay ? spread + (7 - spread) * Math.max(0, (z - b.foot) / (b.top - b.foot)) : spread + (off - spread) * (z - b.foot) / (b.top - b.foot);
+    for (const s of T) { for (const t of [-1, 1]) { g.beam(X(s, t * legT(b.foot), b.foot - 6), X(s, t * legT(b.top), b.top), b.leg * 1.35, b.leg * 1.35, c, -100, b.leg, b.leg * .8, [u[0], u[1], 0]); tops.push(X(s, t * legT(b.top), b.top + 2)); g.beam(X(s, t * legT(b.foot), -5), X(s, t * legT(b.foot), b.foot + 3), b.leg * 2.4, b.leg * 2.4, [170, 168, 162]); }
+      for (const z of b.stay ? [b.z - 8, b.top * .93] : [b.z - 5, b.z + (b.top - b.z) * .5, b.top - 5]) g.beam(X(s, -legT(z), z), X(s, legT(z), z), b.leg * .7, b.leg * .9, c); }
+    const sag = b.stay ? b.top - 30 : top, R = b.stay ? .75 : .7, mid = b.deck(0) + 3, main = s => mid + (sag - mid) * (2 * (s - (T[0] + T[1]) / 2) / (T[1] - T[0])) ** 2;
+    for (const t of [-1, 1]) { const at = z => t * (b.stay ? 5 + 3 * (sag - z) / sag : off), n = 48; for (let i = 0; i < n; i++) { const a = T[0] + (T[1] - T[0]) * i / n, z = T[0] + (T[1] - T[0]) * (i + 1) / n; g.beam(X(a, at(main(a)), main(a)), X(z, at(main(z)), main(z)), R, R, [120, 124, 128], -300); }
+      const E = b.side ? [-L / 2, L / 2] : [T[0] - 210, T[1] + 210]; E.forEach((e, i) => g.beam(X(T[i], at(sag), sag), X(e, t * (b.stay ? 8 : off), b.side ? b.deck(e) : 62), R, R, [120, 124, 128], -300));
+      const step = b.stay ? 22 : 18; for (let s = T[0] + step; s < T[1] - 5; s += step) if (!b.stay || Math.abs(s) < 400) g.beam(X(s, at(main(s)), main(s)), X(s, t * (b.stay ? 8 : off), b.deck(s)), .22, .22, [150, 154, 158]);
+      if (b.stay) for (const [i, d] of [[0, 1], [1, -1]]) for (let q = 1; q <= 22; q++) { const zt = 205 + q * 4.4; g.beam(X(T[i], t * legT(zt), zt), X(T[i] + d * (70 + q * 19.5), t * w * .47, b.deck(0) - 1), .32, .32, [205, 206, 204], -300); g.beam(X(T[i], t * legT(zt), zt), X(T[i] - d * Math.min(b.L / 2 - T[1] - 2, 60 + q * 14), t * w * .47, b.deck(0) - 1), .32, .32, [205, 206, 204], -300); } } }
+  if (b.mast) for (const s of T) { g.beam(X(s, 0, -5), X(s, 0, b.top), 4.5, 4.5, c, -300, 1.4, 1.4); tops.push(X(s, 0, b.top + 1)); for (let q = 1; q <= 9; q++) for (const d of [-1, 1]) g.beam(X(s, 0, 40 + q * 2.4), X(s + d * (8 + q * 8.5), 0, b.deck(s)), .25, .25, [225, 225, 220]); }
+  if (b.piers) for (let i = 1; i < b.piers; i++) { const s = -L / 2 + L * i / b.piers; for (const t of w > 20 ? [-.3, .3] : [0]) g.beam(X(s, t * w, -6), X(s, t * w, b.deck(s) - dh), 4, w > 20 ? w * .2 : 4, [172, 170, 164]); }
+  if (big && b.side) for (const e of [-1, 1]) for (let s = T[1] + 55; s < L / 2 - 10; s += 55) for (const t of [-.3, .3]) g.beam(X(e * s, t * w, -6), X(e * s, t * w, b.deck(s) - dh), 4, 4, [160, 160, 156]);
+  b.mesh = g.out(); return { ...b.mesh, lat: b.lat, lon: b.lon, tops: tops.map(p => [b.lat + p[1] / KY, b.lon + p[0] / b.k, p[2]]) }; }), camlica()]; }
+// Çamlıca Kulesi: 369 m, deniz seviyesinden 587 m
+const CK = { lat: 41.016372, lon: 29.065541, z: 218 };
+function camlica() { const g = mk(), pr = [[11, -8], [9, 60], [8, 120], [9, 142], [16, 152], [19, 170], [18, 186], [13, 198], [9, 204], [7, 214], [11, 222], [12.5, 233], [8, 243], [4, 250], [2.6, 300], [1.2, 369]], n = 24; for (let i = 0; i + 1 < pr.length; i++) { const [r, z] = pr[i], [R, Z] = pr[i + 1], l = Math.hypot(Z - z, r - R); for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, b = (k + 1) / n * 2 * Math.PI, m = (a + b) / 2, p = (r, a, z) => [r * Math.cos(a), r * Math.sin(a), CK.z + z]; g.quad([p(r, a, z), p(r, b, z), p(R, b, Z), p(R, a, Z)], [Math.cos(m) * (Z - z) / l, Math.sin(m) * (Z - z) / l, (r - R) / l], z >= 142 && z < 240 ? [70, 84, 98] : z > 245 ? [205, 80, 66] : [228, 229, 228], z < 250 ? -200 : -300); } } return { ...g.out(), lat: CK.lat, lon: CK.lon, tops: [[CK.lat, CK.lon, CK.z + 369]] }; }
+export function hitBridge(lat, lon, m) {
+  if (Math.abs(lat - CK.lat) < .001 && Math.hypot((lat - CK.lat) * KY, (lon - CK.lon) * 84000) < (m < CK.z + 250 ? 20 : 6) && m < CK.z + 369) return 'Çamlıca Kulesi';
+  for (const b of B) { const e = (lon - b.lon) * b.k, n = (lat - b.lat) * KY; if (Math.abs(e) > 1100 || Math.abs(n) > 1100) continue; const s = e * b.u[0] + n * b.u[1], t = Math.abs(e * b.u[1] - n * b.u[0]), W = b.w / 2 + 5; if (Math.abs(s) > b.L / 2 + 5 || t > W + 12) continue;
+    const d = b.deck(s); if (t < W && m < d + 3 && m > d - 7) return b.ad; if (b.T.some(q => Math.abs(s - q) < 9) && m < b.top + 2 && (b.mast ? t < 7 : t > b.w / 2 - 12 || Math.abs(m - b.top) < 9)) return b.ad; }
+  return false; }

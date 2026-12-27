@@ -7,7 +7,8 @@ export const AIRPORTS = [
 export const STARTS = [
   { id: 'ltba05', label: 'Atatürk, pist 05', sub: 'Kalkış, şehre doğru', ap: 'LTBA', end: 'a' },
   { id: 'ltfj06', label: 'Sabiha Gökçen, pist 06L', sub: 'Kalkış, Anadolu yakası', ap: 'LTFJ', end: 'a' },
-  { id: 'bogaz', label: 'Boğaz üzerinde', sub: 'Havada, 1.500 ft', air: { lat: 41.012, lon: 28.995, ft: 1500, hdg: 25, kt: 100 } },
+  { id: 'bogaz', label: 'Boğaz üzerinde', sub: 'Havada, köprülere doğru', air: { lat: 41.018, lon: 29.0045, ft: 1200, hdg: 40, kt: 100 } },
+  { id: 'yarimada', label: 'Tarihi Yarımada', sub: 'Ayasofya, Sultanahmet, Galata', air: { lat: 40.9945, lon: 28.9775, ft: 900, hdg: 5, kt: 95 } },
   { id: 'son23', label: 'Atatürk 23 son yaklaşma', sub: 'İniş çalışması, 3 deniz mili', ap: 'LTBA', end: 'b', finalNm: 3 },
 ];
 const R = 6371008.8, D = Math.PI / 180;

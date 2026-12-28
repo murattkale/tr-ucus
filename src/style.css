@@ -33,3 +33,4 @@ h1{font-size:34px;line-height:1.05;margin:0}#sub{margin:4px 0 14px;color:#c5d4dd
 #son{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d2233f2;border-radius:14px;padding:18px 24px;text-align:center;z-index:5;width:min(460px,88vw)}.bitti #son{display:block}#son h2{margin:0;font-size:22px}#sonY{font-size:40px;line-height:1.1;letter-spacing:8px;margin:8px 0 4px;color:#ffc53d}#sonM{margin:0 0 14px;color:#c5d4dd;white-space:pre-line}#son div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#son .p{min-width:0}#son button:not(.p){background:#1b3a50}
 #hud:not(.cockpit) #gauges{display:none}
 #credit.kapali{cursor:pointer;padding:3px 8px 8px 0}#credit.kapali::before{content:'© Veri kaynakları';font-size:11px}#credit.kapali>*{display:none!important}
+#hud.halkali #ils{display:none!important}

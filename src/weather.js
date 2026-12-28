@@ -11,7 +11,7 @@ export const PRESETS = {
 };
 export function derive(d, next = {}) { // met.no ayrıntılarından uçuş havası
   const g = (k, v) => d[k] ?? v, t = g('air_temperature', 15), td = g('dew_point_temperature', t - 6), rh = g('relative_humidity', 60), rain = next.details?.precipitation_amount ?? 0, sym = next.summary?.symbol_code ?? '', storm = /thunder/.test(sym), fog = g('fog_area_fraction', 0) / 100;
-  const low = g('cloud_area_fraction_low', 0) / 100, mid = g('cloud_area_fraction_medium', 0) / 100, high = g('cloud_area_fraction_high', 0) / 100, base = cl(125 * (t - td), 180, 2600);
+  const low = g('cloud_area_fraction_low', 0) / 100, mid = g('cloud_area_fraction_medium', 0) / 100, high = g('cloud_area_fraction_high', 0) / 100, base = cl(125 * (t - td), 300, 2600);
   let vis = 45000 * (1 - .9 * cl((rh - 55) / 45, 0, 1) ** 1.5); vis /= 1 + rain * 1.1; if (fog > .5) vis = 700; else if (fog > .1) vis = Math.min(vis, 3000);
   return { ad: 'Canlı', live: true, low, mid, high, base, top: base + (storm ? 2600 : low > .85 ? 700 : 450 + 900 * low), vis: Math.max(500, vis), rain, snow: rain > 0 && t < 1.2, storm, wind: g('wind_speed', 0) * 1.94384, dir: g('wind_from_direction', 0), temp: t, press: g('air_pressure_at_sea_level', 1013), fogH: fog > .5 ? 120 : undefined };
 }

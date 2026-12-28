@@ -69,7 +69,7 @@ export const GLOBE = 'vec4 g_col;' + WATER + `vec3 farIsik(vec3 p){ if(lamba.w<.
  else { vec3 c=g_col.rgb; float br=dot(c,vec3(.3,.59,.11)),mx=max(c.r,max(c.g,c.b)),sat=(mx-min(c.r,min(c.g,c.b)))/max(mx,.02); float ye=smoothstep(-.02,.10,(c.g-c.r)/max(mx,.02)),gri=1.-smoothstep(.05,.13,sat); mat2 R=mat2(.8,.6,-.6,.8); vec2 a=xy,b=R*xy;
   vec3 k1=texture(ince,a/4.6).rgb-.5,k2=texture(ince,b/19.).rgb-.5,k3=texture(genis,a/67.).rgb-.5,k4=texture(genis,b/330.).rgb-.5; float f1=1.-smoothstep(120.,520.,d),f2=1.-smoothstep(500.,2200.,d),f3=1.-smoothstep(2500.,9000.,d); vec3 w=vec3(ye,1.-ye,0.)*(1.-gri)+vec3(0.,.12,.88)*gri;
   vec3 kt=k1*1.25*f1+k2*.95*f2+k3*1.05*f3+k4*.75*f3; float t=dot(kt,w); float g=.45+.55*(1.-gri);
-  c=mix(vec3(br),c,1.12); c*=max(.25,1.+t*mix(1.,.72,gri)); float ot=k3.r*f3*(1.-gri); c*=mix(vec3(1.),ot>0.?vec3(1.10,1.02,.80):vec3(.80,.98,.78),min(.55,abs(ot)*2.2)); o.diffuse=c*(1.+farIsik(-m.positionToEyeEC)*26.); o.alpha=1.; }
+  c=mix(vec3(br),c,1.12); c*=max(.25,1.+t*mix(1.,.72,gri)); float ot=k3.r*f3*(1.-gri); c*=mix(vec3(1.),ot>0.?vec3(1.10,1.02,.80):vec3(.80,.98,.78),min(.55,abs(ot)*2.2)); if(m.height>par.w-500.){ float kr=smoothstep(-320.,420.,m.height-par.w+k4.g*1500.*f3+k3.g*500.*f3+(br-.32)*900.); c=mix(c,vec3(.84,.88,.94)*(.86+.14*clamp(br*2.,0.,1.)+t*.10),kr*.94); } o.diffuse=c*(1.+farIsik(-m.positionToEyeEC)*26.); o.alpha=1.; }
  return o; }`;
 // Ağaç gölgesi yaprak biçiminde olsun: kesikli malzemede gölge geçişi de ana gölgelendiriciyi çalıştırır
 { const M = C.ShadowMapShader; if (M?.hasClippingForShadowCast) { const f = M.hasClippingForShadowCast; M.hasClippingForShadowCast = s => f(s) || s.sources.some(t => t.includes('u_aga')); } }

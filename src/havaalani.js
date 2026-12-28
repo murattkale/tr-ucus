@@ -1,0 +1,16 @@
+// Havalimanı donanımı: kontrol kuleleri (konumlar OSM), ILS anten dizileri, süzülüş direği, PAPI kutuları
+import { AIRPORTS, offset, planeAt } from './data.js'; import { mk } from './bridges.js';
+const D = Math.PI / 180, KULE = [['LTFM', 41.261, 28.75182, 90, 'lale'], ['LTAC', 40.12127, 32.99977, 77, 'duz']];
+const halka = (g, r, z, R, Z, c, s = -100, n = 20, ez = 1) => { for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI, b = (k + 1) / n * 2 * Math.PI, m = (a + b) / 2, l = Math.hypot(Z - z, r - R) || 1, p = (r, t, z) => [r * Math.cos(t), r * ez * Math.sin(t), z]; g.quad([p(r, a, z), p(r, b, z), p(R, b, Z), p(R, a, Z)], [Math.cos(m) * (Z - z) / l, Math.sin(m) * (Z - z) / l, (r - R) / l], c, s); } };
+function kule(h, tip) { const g = mk(), bet = [206, 208, 210], cam = [44, 62, 78], bey = [236, 238, 240];
+  const pr = tip === 'lale' ? [[7.5, -4], [6.6, h * .18], [5.8, h * .42], [6.4, h * .56], [8.6, h * .68], [11.2, h * .78], [12.4, h * .84]] : [[5.2, -4], [4.6, h * .3], [4.4, h * .72], [8.2, h * .80], [8.6, h * .85]];
+  for (let i = 0; i + 1 < pr.length; i++) halka(g, pr[i][0], pr[i][1], pr[i + 1][0], pr[i + 1][1], i % 2 && tip === 'lale' ? bey : bet, -100, 24, tip === 'lale' ? .72 : 1); const [R, Z] = pr.at(-1), e = tip === 'lale' ? .72 : 1;
+  halka(g, R + .6, Z, R + .6, Z + 1, bey, -100, 24, e); halka(g, R, Z + 1, R + 1.3, Z + 5.4, cam, -100, 24, e); halka(g, R + 1.9, Z + 5.4, R + 1.9, Z + 6.3, bey, -100, 24, e); halka(g, R + 1.9, Z + 6.3, .1, Z + 7.4, [150, 154, 158], -100, 24, e); g.beam([0, 0, Z + 7], [0, 0, h + 9], .5, .5, [214, 60, 40]); g.beam([0, 0, h + 9], [0, 0, h + 10], 1.1, 1.1, [255, 60, 40], -300); return g.out(); }
+export function kuleler(world) { return KULE.map(([, la, lo, h, tip]) => ({ la, lo, h, g: kule(h, tip) })); }
+// Pist çevresi: yerel eksen x doğu, y kuzey; başlangıç a pist başı
+export function donanim(ap) { const g = mk(), sa = Math.sin(ap.hdg * D), ca = Math.cos(ap.hdg * D), z0 = ap.rw.a.ft / 3.2808, X = (s, t, h) => [s * sa + t * ca, s * ca - t * sa, planeAt(ap, s) - z0 + h], tur = [232, 92, 28], bey = [240, 240, 236];
+  for (const [s, y] of [[ap.len + 300, 1], [-300, -1]]) { for (let i = -7; i <= 7; i++) { const t = i * 2.6; g.beam(X(s, t, 0), X(s, t, 2.3), .12, .12, bey); g.beam(X(s - 1.1 * y, t, 2.3), X(s + 1.1 * y, t, 2.3), .5, .22, i % 2 ? tur : bey); } g.beam(X(s + 9 * y, 26, 0), X(s + 9 * y, 26, 2.6), 4, 3, bey); g.beam(X(s, -18.5, .7), X(s, 18.5, .7), .2, .2, tur); }
+  for (const [s, y] of [[315, 1], [ap.len - 315, -1]]) { const t = y * (ap.rw.w / 2 + 95); for (let h = 0; h < 15; h += 2.5) g.beam(X(s, t, h), X(s, t, h + 2.5), .55, .55, h / 2.5 % 2 ? bey : tur); for (const h of [5, 9.6, 14.2]) g.beam(X(s - .4 * y, t - 1.3, h), X(s - .4 * y, t + 1.3, h), .5, .7, bey); g.beam(X(s - 4, t + 6, 0), X(s - 4, t + 6, 2.7), 3.2, 4.4, bey);
+    for (let i = 0; i < 4; i++) { const u = -y * (ap.rw.w / 2 + 15 + i * 9), q = 300 * y + (y < 0 ? ap.len : 0); g.beam(X(q, u, 0), X(q, u, .55), 1.1, .9, tur); } }
+  for (const [s, y] of [[-2, -1], [ap.len + 2, 1]]) for (let d = 60; d <= 720; d += 30) { const q = s + d * y, h = .7; for (const t of d === 300 ? [-12, -8, -4, 0, 4, 8, 12] : [-1.5, 1.5]) g.beam(X(q, t, -.6), X(q, t, h), .14, .14, tur); }
+  return g.out(); }

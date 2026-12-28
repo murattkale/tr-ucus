@@ -3,11 +3,7 @@ import { WATER } from './gl.js';
 const C = window.Cesium;
 export const VS = `in vec3 position3DHigh; in vec3 position3DLow; in vec3 normal; in vec2 st; in vec4 color; in float batchId;
 out vec3 v_normalEC; out vec2 v_st; out vec4 v_c; out vec3 v_positionEC;
-void main(){ vec4 p=czm_computePosition(); v_positionEC=(czm_modelViewRelativeToEye*p).xyz; v_normalEC=czm_normal*normal; v_st=st; v_c=color; gl_Position=czm_modelViewProjectionRelativeToEye*p;
-#ifdef ARKA_ATLA
- if(st.y>-50.&&dot(v_normalEC,czm_projection[3][3]>.5?vec3(0.,0.,-1.):v_positionEC)>0.) gl_Position=vec4(2.,2.,2.,1.); // duvarın arka yüzü: düzlemin yanı köşeden köşeye değişmez
-#endif
-}`;
+void main(){ vec4 p=czm_computePosition(); v_positionEC=(czm_modelViewRelativeToEye*p).xyz; v_normalEC=czm_normal*normal; v_st=st; v_c=color; gl_Position=czm_modelViewProjectionRelativeToEye*p; }`;
 const LIT = `uniform vec4 u_sh; uniform float u_day; uniform vec3 u_sunC; uniform vec3 u_amb; uniform vec3 u_haze;
 uniform vec4 u_far; uniform vec3 u_fard; vec3 farIsik(vec3 p){ if(u_far.w<.01) return vec3(0.); vec3 q=p-u_far.xyz; float d=length(q); return vec3(1.,.95,.84)*u_far.w*smoothstep(.90,.985,dot(q/d,u_fard))*min(.8,1900./(d*d+300.)); }
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}

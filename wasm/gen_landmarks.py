@@ -4,6 +4,8 @@ Girdiler Overpass çıktısı (camiler+minareler, building:part, cami ilişkiler
 Grup: o=[enlem,boylam], x=dışlanan çevreler, p=parçalar. Parça: r (çevre) veya q (daire x,y,r,n) + f=[[ölçek,z,renk],...]; m = minare. Uzunluklar desimetre."""
 import json,math,sys,re
 C,P,K=(json.load(open(f))['elements'] for f in sys.argv[1:4]); C=K+C
+if any('lat' in str(e.get('geometry'))[:9] and 39.8<e['geometry'][0]['lat']<40 for e in C):  # Kocatepe: OSM çıktısında taban izi yok; yön çevresindeki platformdan (20°), ölçüler yayımlanmış değerler
+    _a=math.radians(20); C.append(dict(type='way',id=-1,tags=dict(name='Kocatepe Camii'),geometry=[dict(lat=39.91665+(x*math.sin(_a)+y*math.cos(_a))/111190,lon=32.8607+(x*math.cos(_a)-y*math.sin(_a))/85380) for x,y in((-32,-33.5),(32,-33.5),(32,33.5),(-32,33.5))]))
 STONE,LEAD,MINAR,PINK,WHITE,RED,GREY=0,1,2,3,4,5,6
 num=lambda s,d=None:(lambda m:float(m[0]) if m else d)(re.search(r'\d+(\.\d+)?',str(s or '')))
 def geom(e):
@@ -61,7 +63,7 @@ for e in C:
     if isM(e): r=outline(e); MIN.append(((area_c(r) if len(r)>2 else (e['lat'],e['lon'])) if r or 'lat' in e else None,num(e['tags'].get('height'),0)))
 MIN=[m for m in MIN if m[0]]; used=set(); out=[]; names={}
 # ölçüler (m): ana kubbe yarıçapı, kubbe tepesi, ana mekân eni/boyu, yarım kubbe sayısı, minare yükseklikleri
-BIG={1564032:(13.25,53,59,58,2,(72,56)),1661399:(13,44,56,56,4,(55,)),7574356:(8.75,36,41,41,4,(52,)),7656706:(9.5,37,42,42,4,(55,)),7534888:(17,72,95,95,4,(107,)),7328115:(12.2,32,26,26,0,(50,)),7318379:(10,37,28,26,0,(38,)),333931123:(5.7,24,28,24,2,(40,)),18161438:(12.7,43,29,29,0,(52,)),12342892:(8.4,44,40,40,2,(48,)),498861735:(6,28,16,16,0,(36,))}
+BIG={1564032:(13.25,53,59,58,2,(72,56)),1661399:(13,44,56,56,4,(55,)),7574356:(8.75,36,41,41,4,(52,)),7656706:(9.5,37,42,42,4,(55,)),7534888:(17,72,95,95,4,(107,)),7328115:(12.2,32,26,26,0,(50,)),7318379:(10,37,28,26,0,(38,)),333931123:(5.7,24,28,24,2,(40,)),18161438:(12.7,43,29,29,0,(52,)),12342892:(8.4,44,40,40,2,(48,)),498861735:(6,28,16,16,0,(36,)),-1:(12.75,48.5,64,67,4,(88,)),501323477:(13.5,49,60,60,4,(72,))}
 PART=[(area_c(outline(p)),p) for p in P if len(outline(p))>2]
 seen=[]
 for e in C:
@@ -107,7 +109,7 @@ for e in C:
         for a in(-1,1):
             for b in(-1,1): g.dome(cc[0]+(u[0]*a-u[1]*b)*R*1.75,cc[1]+(u[1]*a+u[0]*b)*R*1.75,R*.42,hb*.62,R*.5,12)
         if not mins:
-            for a,b in ((-1,-1),(-1,1)): g.mina(cc[0]+(u[0]*a*W-u[1]*b*H)*.52,cc[1]+(u[1]*a*W+u[0]*b*H)*.52,T*1.35)
+            for a,b in (((-1,-1),(-1,1),(1,-1),(1,1)) if e['id']<0 or e['id']==501323477 else ((-1,-1),(-1,1))): g.mina(cc[0]+(u[0]*a*W-u[1]*b*H)*.52,cc[1]+(u[1]*a*W+u[0]*b*H)*.52,MH[0] if e['id'] in(-1,501323477) else T*1.35)
         names[name]=[round(v,5) for v in o]+[round(w),round(h),len(mins),[round(v) for v in cc]]
     else:
         S=min(w,h); B=max(4.5,min(13,num(e['tags'].get('height'),0) or 3.2+.32*math.sqrt(A))); g.ring(pts,[[1,0,STONE],[1,B,STONE]]); g.p[-1]['k']=1

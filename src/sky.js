@@ -29,7 +29,7 @@ void main(){ vec2 uv=v_textureCoordinates; float k; vec3 d=isin(uv,k); float D=m
   float dt=max(45.,t*.010), h=(p.z-u_lay.x)/(u_lay.y-u_lay.x), st=smoothstep(.75,.98,u_lay.z); float g=yog(p+u_sun*90.,lod+1.)+yog(p+u_sun*260.,lod+1.)*1.6; float isik=exp(-g*1.5)*.90+.10; float ao=mix(mix(.50,.80,st),1.,smoothstep(0.,.8,h));
   vec3 c=u_amb*ao+u_sunC*isik*faz*.62+vec3(.7,.75,1.)*u_flash*(.4+h); if(st>.5) c*=.90+.22*(textureLod(u_noise,p.xy/9000.,lod).g-.5)*2.; float al=1.-exp(-s*u_lay.w*dt); col+=T*al*c; tm+=T*al*t; wm+=T*al; T*=1.-al; t+=dt; }
  if(wm>.001){ tm/=wm; float f=sis(u_cam.z,d.z,tm); f=max(f,smoothstep(22000.,46000.,tm)); col=mix(col,sisRenk(d)*(1.-T),f); if(t0>24000.){ float q=1.-smoothstep(30000.,48000.,t0); col*=q; T=mix(1.,T,q); } }
- out_FragColor=vec4(col,T); }`;
+ float ort=1.-T; if(ort>.002){ vec3 u=col/ort; u=mix(u,.62+.38*(1.-exp(-(u-.62)/.55)),step(.62,u)); col=u*ort; } out_FragColor=vec4(col,T); }`;
 const COMP = COMMON + `uniform sampler2D u_cloud; uniform vec2 u_hi; uniform float u_rain; uniform float u_snow; uniform float u_t; uniform float u_ck; uniform float u_flash; uniform float u_spd;
 float hh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 float yagis(vec2 uv,float ar){ vec2 p=(uv-vec2(.5,.52))*vec2(ar,1.); float r=length(p),a=atan(p.y,p.x),s=0.; for(float i=0.;i<3.;i++){ float n=90.+i*70.; float id=floor(a/6.2832*n); float h=hh(vec2(id,i)); float v=fract(log(r+.03)*(.55+.25*i)-u_t*(1.1+h*.9+u_spd*.012)+h*9.); float w=abs(fract(a/6.2832*n)-.5); s+=smoothstep(.16,.0,w)*smoothstep(.86-.05*u_rain,.98,v)*smoothstep(.03,.35,r)*(.5+.5*h); } return s; }
@@ -44,6 +44,7 @@ void main(){ vec2 uv=v_textureCoordinates; float k; vec3 d=isin(uv,k); float z=m
   float f=gok?sis(u_cam.z,max(d.z,0.0),90000.):sis(u_cam.z,d.z,t); c=mix(c,sisRenk(d),clamp(f,0.,1.)); c=c*cl.a+cl.rgb; }
  if(z>3.||u_ck<.5){ if(u_rain>.05){ float s=u_snow>.5?0.:yagis(uv,ar)*min(1.,.25+u_rain*.12); c=mix(c,(u_amb+.12)*1.1,clamp(s*.27,0.,.4)); }
   if(u_snow>.5){ float s=0.; for(float i=1.;i<4.;i++){ vec2 g=(uv-.5)*vec2(ar,1.)*(6.+i*7.)/(.6+fract(u_t*.6+i*.33)); vec2 id=floor(g); vec2 q=fract(g)-vec2(hh(id),hh(id+4.)); s+=smoothstep(.10,.02,length(q))*step(hh(id+8.),.5)*sin(3.14*fract(u_t*.6+i*.33)); } c=mix(c,u_amb*1.15+.05,clamp(s,0.,.8)); } }
+ if(u_sun.z>-.02&&u_day>.02){ vec3 e=transpose(u_r)*u_sun; if(e.z<-.15){ vec2 g=.5+.5*e.xy/(-e.z)/u_tan; float ac=1.; if(all(greaterThan(g,vec2(0.)))&&all(lessThan(g,vec2(1.)))) ac=step(9e5,mesafe(g))*texture(u_cloud,g).a; ac*=1.-smoothstep(.0,.30,max(abs(g.x-.5),abs(g.y-.5))-.5); float q=max(dot(d,u_sun),0.); c=c+u_sunC*ac*(1.-u_hi.x*.7)*(1.-u_lay.z*.6)*(pow(q,14.)*.07+pow(q,120.)*.13+(z>3.?pow(q,1400.)*.5:0.))*(1.-c*.6); } }
  c+=vec3(.5,.55,.75)*u_flash*(gok?.6:.25); out_FragColor=vec4(c,1.); }`;
 export class Sky {
   constructor(viewer, lite) { this.v = viewer; const s = viewer.scene; this.noise = noiseTexture(s.context); this.lite = lite; this.steps = lite ? 24 : 40; this.flash = 0; this.t = 0; this.spd = 0; this.ck = false; this.drift = [0, 0]; this.sunL = new C.Cartesian3(0, 0, 1);

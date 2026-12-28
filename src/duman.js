@@ -1,0 +1,9 @@
+// Teker dumanı: pist temasında kısa süreli, rüzgârla sürüklenen toz bulutu (havuz: 14 parça)
+const C = window.Cesium;
+export class Duman {
+  constructor(scene) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 15 * Math.sqrt(i / 26), x = 32 + Math.cos(a) * d, y = 32 + Math.sin(a) * d, r = g.createRadialGradient(x, y, 0, x, y, 15); r.addColorStop(0, 'rgba(255,255,255,.13)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
+    this.b = scene.primitives.add(new C.BillboardCollection({ scene, blendOption: C.BlendOption.OPAQUE_AND_TRANSLUCENT })); this.L = Array.from({ length: 14 }, (_, i) => ({ t: 9, p: new C.Cartesian3(), v: new C.Cartesian3(), b: this.b.add({ image: c, sizeInMeters: true, width: 1, height: 1, rotation: i * 1.7, show: false }) })); this.col = new C.Color(); this.w = new C.Cartesian3(); }
+  // M gövde matrisi, hiz m/s, guc 0..1
+  yak(M, hiz, guc) { this.L.forEach((q, i) => { const y = i % 2 ? 1.27 : -1.27, k = (i >> 1) / 7; C.Matrix4.multiplyByPoint(M, C.Cartesian3.fromElements(-.35 + k * .5, y + (k - .5) * .2, -.45, this.w), q.p); C.Matrix4.multiplyByPointAsVector(M, C.Cartesian3.fromElements(hiz * .22 * (1 - k * .8), Math.sign(y) * k * .6, .35 + k * .5, this.w), q.v); q.t = -k * .22; q.g = guc; }); }
+  update(dt, day) { for (const q of this.L) { if (q.t > 1.7) { if (q.b.show) q.b.show = false; continue; } q.t += dt; if (q.t < 0) continue; const s = Math.exp(-dt * 1.6); q.v.x *= s; q.v.y *= s; q.v.z *= s; q.p.x += q.v.x * dt; q.p.y += q.v.y * dt; q.p.z += q.v.z * dt; const k = q.t / 1.7, l = .16 + .72 * day; q.b.show = true; q.b.position = q.p; q.b.width = q.b.height = .7 + 3.4 * Math.sqrt(k); this.col.red = this.col.green = l; this.col.blue = Math.min(1, l * 1.02); this.col.alpha = (1 - k) ** 1.6 * .75 * q.g; q.b.color = this.col; } }
+}

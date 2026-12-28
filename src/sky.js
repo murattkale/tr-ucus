@@ -1,6 +1,6 @@
 // Hacimsel bulut, yükseklikle azalan sis, bulut gölgesi, yağmur: iki aşamalı son işleme
 import { noiseTexture } from './gl.js';
-const C = window.Cesium;
+const C = window.Cesium, phone = matchMedia('(pointer:coarse)').matches;
 const COMMON = `uniform sampler2D depthTexture; uniform sampler2D colorTexture; in vec2 v_textureCoordinates;
 uniform sampler2D u_noise; uniform mat3 u_r; uniform vec2 u_tan; uniform vec3 u_cam; uniform vec4 u_lay; uniform vec3 u_sun; uniform vec3 u_sunC; uniform vec3 u_amb; uniform vec3 u_haze; uniform vec2 u_fog; uniform float u_g; uniform float u_day;
 float mesafe(vec2 uv){ float z=texture(depthTexture,uv).r; if(z>=1.) return 1e6;
@@ -49,7 +49,7 @@ export class Sky {
   constructor(viewer, lite) { this.v = viewer; const s = viewer.scene; this.noise = noiseTexture(s.context); this.lite = lite; this.steps = lite ? 24 : 40; this.flash = 0; this.t = 0; this.spd = 0; this.ck = false; this.drift = [0, 0]; this.sunL = new C.Cartesian3(0, 0, 1);
     this.r = new C.Matrix3(); this.tan = new C.Cartesian2(1, 1); this.cam = new C.Cartesian3(); this.lay = new C.Cartesian4(1000, 1600, 0, .02); this.sunC = new C.Cartesian3(); this.amb = new C.Cartesian3(.6, .7, .8); this.haze = new C.Cartesian3(.7, .78, .86); this.zen = new C.Cartesian3(.2, .4, .7); this.fog = new C.Cartesian2(1e-4, 1500); this.hi = new C.Cartesian2(); this.wx = null; this.day = 1; this.world = [0, 0];
     const u = { u_noise: () => this.noise, u_r: () => this.r, u_tan: () => this.tan, u_cam: () => this.cam, u_lay: () => this.lay, u_sun: () => this.sunL, u_sunC: () => this.sunC, u_amb: () => this.amb, u_haze: () => this.haze, u_fog: () => this.fog, u_g: () => this.ground ?? 0, u_day: () => this.day };
-    const cloud = new C.PostProcessStage({ name: 'tr_bulut', fragmentShader: CLOUD, textureScale: lite ? .3 : .45, uniforms: { ...u, u_steps: () => this.steps, u_flash: () => this.flash }, sampleMode: C.PostProcessStageSampleMode.LINEAR });
+    const cloud = new C.PostProcessStage({ name: 'tr_bulut', fragmentShader: CLOUD, textureScale: lite ? .3 : phone ? .36 : .45, uniforms: { ...u, u_steps: () => this.steps, u_flash: () => this.flash }, sampleMode: C.PostProcessStageSampleMode.LINEAR });
     const comp = new C.PostProcessStage({ name: 'tr_hava', fragmentShader: COMP, uniforms: { ...u, u_cloud: 'tr_bulut', u_hi: () => this.hi, u_rain: () => this.wx?.rain ?? 0, u_snow: () => this.wx?.snow ? 1 : 0, u_t: () => this.t, u_ck: () => this.ck ? 1 : 0, u_flash: () => this.flash, u_spd: () => this.spd } });
     this.stage = s.postProcessStages.add(new C.PostProcessStageComposite({ name: 'tr_gokyuzu', stages: [cloud, comp], inputPreviousStageTexture: false })); }
   // w: hava, sun: {el (derece)}, renkler gün ışığına göre

@@ -98,7 +98,7 @@ def govde(p,ters,m_dolu,m_cam,k=1.0):
     if ters: p.grid(lambda i,j:(m_cam if sec(i,j) else m_dolu),G)
     else: p.grid(lambda i,j:(m_cam if sec(i,NC-1-j) else m_dolu),[r[::-1] for r in G])
     p.orient=o
-govde(B,DIS,0,8)
+govde(B,DIS,0,None)
 W=lambda y:(26+max(0,abs(y)-100)*.05, 64-max(0,abs(y)-100)*.16, 62+abs(y)*.03)
 def wing(p,m,y0,y1,a,b,steps=4):
     G=[]
@@ -158,6 +158,7 @@ for s in(1,-1):
 p.done()
 p=Part('disk',H); G=[[(-40,r*math.cos(t),33+r*math.sin(t)) for t in [2*math.pi*k/32 for k in range(33)]] for r in(6,37.5)]; p.orient=False; p.grid(5,G); p.grid(5,G[::-1]); p.done()
 # kabin içi ve pilot: dış görünüşte camdan görünür
+p=Part('camlar',(0,0,0)); govde(p,DIS,None,8); p.done()
 p=Part('pilot',(0,0,0)); govde(p,not DIS,9,None,.985)
 def kutu(m,x0,x1,y0,y1,z0,z1,eg=0):               # eg: üst kenarın geriye kayması
     c=[[(x0,y0,z0),(x1,y0,z0),(x1,y1,z0),(x0,y1,z0)],[(x0+eg,y0,z1),(x1+eg,y0,z1),(x1+eg,y1,z1),(x0+eg,y1,z1)]]; p.orient=False

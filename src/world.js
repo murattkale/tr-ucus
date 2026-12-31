@@ -83,11 +83,12 @@ export class World {
     const m = heightAt(lat, lon); return m === null ? null : { m, water: m < .3 };
   }
   hitBuilding(lat, lon, m) { if (this.google) return false; const hb = hitBridge(lat, lon, m); if (hb) return hb; const x = mx(lon, 14) | 0, y = my(lat, 14) | 0, t = this.tiles.get(x + '/' + y); if (!t?.foot) return false; const e = (lon - t.lon) * D * 6378137 * Math.cos(t.lat * D), n = (lat - t.lat) * D * 6378137, f = t.foot; for (let i = 0; i < f.length; i += 5) if (e > f[i] - 2 && n > f[i + 1] - 2 && e < f[i + 2] + 2 && n < f[i + 3] + 2 && m < f[i + 4]) return true; return false; }
-  update(lat, lon, m) {
+  // vd, vk: doğu ve kuzey hızı (m/s). Hızlı uçuşta merkez ileri kayar, yakın ayrıntı yerine öndeki karolar yüklenir
+  update(lat, lon, m, vd = 0, vk = 0) {
     for (const p of this.papi) { const dy = (lat - p.lat) * D * 6378137, dx = (lon - p.lon) * D * 6378137 * Math.cos(lat * D), d = Math.hypot(dx, dy), red = Math.atan2(m - p.m, d) / D < p.lim, vis = Math.cos(Math.atan2(-dx, -dy) - p.hd * D) > .3; if (vis !== p.vis) p.pt.show = p.vis = vis; if (red !== p.red) { p.red = red; p.pt.color = red ? C.Color.fromCssColorString('#ff2418') : C.Color.WHITE; } }
-    if (this.google) return; this.city.pump(); const X = mx(lon, 14), Y = my(lat, 14), R = 3, need = [];
-    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const x = (X | 0) + i, y = (Y | 0) + j, d = Math.hypot(x + .5 - X, y + .5 - Y); const T = this.tiles.get(x + '/' + y); if (d < R + .3 && (!T || (T.done && (T.lod > lodOf(d + .25) || T.again && performance.now() > T.again)))) need.push([d, x, y]); }
-    this.more = need.length > 2; need.sort((a, b) => a[0] - b[0]); for (const [, x, y] of need) { if (this.busy > 2) break; this.build(x, y, lodOf(Math.hypot(x + .5 - X, y + .5 - Y))); }
+    if (this.google) return; this.city.pump(); const v = Math.hypot(vd, vk), hz = v > 130, on = hz ? Math.min(2100, v * 7) / v : 0; if (hz) for (const t of [6, 14, 24]) heightAt(lat + vk * t / 111190, lon + vd * t / 111320 / Math.cos(lat * D)); const X = mx(lon + vd * on / 111320 / Math.cos(lat * D), 14), Y = my(lat + vk * on / 111190, 14), R = 3, need = [], lod = d => hz ? Math.max(1, lodOf(d)) : lodOf(d);
+    for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const x = (X | 0) + i, y = (Y | 0) + j, d = Math.hypot(x + .5 - X, y + .5 - Y); const T = this.tiles.get(x + '/' + y); if (d < R + .3 && (!T || (T.done && (!hz && T.lod > lodOf(d + .25) || T.again && performance.now() > T.again)))) need.push([d, x, y]); }
+    this.more = need.length > 2; need.sort((a, b) => a[0] - b[0]); for (const [, x, y] of need) { if (this.busy > 2) break; this.build(x, y, lod(Math.hypot(x + .5 - X, y + .5 - Y))); }
     for (const [k, t] of this.tiles) if (Math.hypot(t.x + .5 - X, t.y + .5 - Y) > R + 1.6 && t.done) { t.prims?.forEach(p => this.city.remove(p)); this.tiles.delete(k); }
   }
   mesh(r, lat, lon, mat = this.mat, shadows = mat === this.mat || mat === this.matTek || mat === this.matGemi ? C.ShadowMode.ENABLED : mat === this.matTree ? C.ShadowMode.CAST_ONLY : mat === this.matCar ? C.ShadowMode.RECEIVE_ONLY : C.ShadowMode.DISABLED, later) { return this.city.add(r, C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat, 0)), mat, shadows, later); }

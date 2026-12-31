@@ -4,9 +4,11 @@ const L = [['sag', G(36, 218, 53), '#3dff7a', .5], ['sol', G(36, -218, 53), '#ff
 export class Isik {
   constructor(scene) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.12, 'rgba(255,255,255,.95)'); r.addColorStop(.3, 'rgba(255,255,255,.32)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
     this.b = scene.primitives.add(new C.BillboardCollection({ scene, blendOption: C.BlendOption.OPAQUE_AND_TRANSLUCENT })); this.L = L.map(([n, p, col, s]) => ({ n, p, s, col: C.Color.fromCssColorString(col), b: this.b.add({ image: c, sizeInMeters: true, width: s, height: s, color: C.Color.fromCssColorString(col) }) })); this.t = 0; this.w = new C.Cartesian3(); this.far = { p: new C.Cartesian3(), d: new C.Cartesian3(), on: 0 }; }
+  // p: ışık yerleri (metre: ileri, sol, yukarı); verilmezse Cessna
+  yerles(p, olcek = 1) { for (const l of this.L) { const o = L.find(q => q[0] === l.n); l.p = p ? new C.Cartesian3(...p[l.n]) : o[1]; l.s = o[3] * olcek; } }
   update(M, dt, day, eng, cam, ic) { this.t += dt; const t = this.t, gece = 1 - Math.min(1, Math.max(0, (day - .15) / .5)), dir = C.Matrix4.getColumn(M, 0, this.c4 ??= new C.Cartesian4()); this.far.on = eng ? gece : 0;
     for (const l of this.L) { C.Matrix4.multiplyByPoint(M, l.p, this.w); let a = eng ? 1 : 0, s = 1; const f1 = t % 1.1; if (l.n === 'tepe') a *= f1 < .13 ? 1 : 0; else if (l.n[0] === 'c') { const f = t % 1.25; a *= f < .05 || (f > .16 && f < .21) ? 1 : 0; } else if (l.n === 'far') { const v = C.Cartesian3.subtract(cam.positionWC, this.w, this.v ??= new C.Cartesian3()); C.Cartesian3.normalize(v, v); const k = Math.max(0, v.x * dir.x + v.y * dir.y + v.z * dir.z); a *= k ** 6 * (.35 + .65 * gece); s = 1 + 1.4 * k ** 20; } else a *= .35 + .65 * gece;
       l.b.show = a > .02 && !ic; if (!l.b.show) continue; const boy = l.s * s * (1 + 2.2 * gece); l.b.position = this.w; l.b.width = l.b.height = boy; l.b.color = C.Color.fromAlpha(l.col, a, this.k ??= new C.Color()); }
     // iniş farı: burunun altından 5° aşağı bakar
-    C.Matrix4.multiplyByPoint(M, L[6][1], this.far.p); C.Matrix4.multiplyByPointAsVector(M, this.dv ??= new C.Cartesian3(Math.cos(.09), 0, -Math.sin(.09)), this.far.d); }
+    C.Matrix4.multiplyByPoint(M, this.L[6].p, this.far.p); C.Matrix4.multiplyByPointAsVector(M, this.dv ??= new C.Cartesian3(Math.cos(.09), 0, -Math.sin(.09)), this.far.d); }
 }

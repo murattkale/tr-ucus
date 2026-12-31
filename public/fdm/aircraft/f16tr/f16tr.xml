@@ -1,0 +1,156 @@
+<?xml version="1.0"?>
+<fdm_config name="F-16 sinifi" version="2.0" release="BETA">
+<fileheader><author>tr-ucus</author><filecreationdate>2026-12-31</filecreationdate><version>1</version><description>wasm/gen_jet.py ile uretildi</description></fileheader>
+<metrics><wingarea unit="FT2">300</wingarea><wingspan unit="FT">31</wingspan><chord unit="FT">11.32</chord><htailarea unit="FT2">0</htailarea><htailarm unit="FT">0</htailarm><vtailarea unit="FT2">0</vtailarea><vtailarm unit="FT">0</vtailarm><location name="AERORP" unit="IN"><x>362.2</x><y>0</y><z>-3.9</z></location><location name="EYEPOINT" unit="IN"><x>362.2</x><y>0</y><z>-3.9</z></location><location name="VRP" unit="IN"><x>362.2</x><y>0</y><z>-3.9</z></location></metrics>
+<mass_balance><ixx unit="SLUG*FT2">9500</ixx><iyy unit="SLUG*FT2">55800</iyy><izz unit="SLUG*FT2">63100</izz><emptywt unit="LBS">20300</emptywt><location name="CG" unit="IN"><x>362.2</x><y>0</y><z>-3.9</z></location></mass_balance>
+<ground_reactions><contact type="BOGEY" name="Burun"><location unit="IN"><x>226.4</x><y>0.0</y><z>-85.4</z></location>
+<static_friction>0.62</static_friction><dynamic_friction>0.46</dynamic_friction><rolling_friction>0.018</rolling_friction><spring_coeff unit="LBS/FT">16000</spring_coeff><damping_coeff unit="LBS/FT/SEC">1700</damping_coeff><damping_coeff_rebound unit="LBS/FT/SEC">3400</damping_coeff_rebound><max_steer unit="DEG">22</max_steer><brake_group>NONE</brake_group><retractable>1</retractable></contact><contact type="BOGEY" name="Sol"><location unit="IN"><x>387.8</x><y>-46.5</y><z>-86.6</z></location>
+<static_friction>0.62</static_friction><dynamic_friction>0.46</dynamic_friction><rolling_friction>0.018</rolling_friction><spring_coeff unit="LBS/FT">36000</spring_coeff><damping_coeff unit="LBS/FT/SEC">3000</damping_coeff><damping_coeff_rebound unit="LBS/FT/SEC">6000</damping_coeff_rebound><max_steer unit="DEG">0</max_steer><brake_group>LEFT</brake_group><retractable>1</retractable></contact><contact type="BOGEY" name="Sag"><location unit="IN"><x>387.8</x><y>46.5</y><z>-86.6</z></location>
+<static_friction>0.62</static_friction><dynamic_friction>0.46</dynamic_friction><rolling_friction>0.018</rolling_friction><spring_coeff unit="LBS/FT">36000</spring_coeff><damping_coeff unit="LBS/FT/SEC">3000</damping_coeff><damping_coeff_rebound unit="LBS/FT/SEC">6000</damping_coeff_rebound><max_steer unit="DEG">0</max_steer><brake_group>RIGHT</brake_group><retractable>1</retractable></contact>
+<contact type="STRUCTURE" name="Kuyruk"><location unit="IN"><x>563.0</x><y>0.0</y><z>-29.5</z></location><static_friction>0.4</static_friction><dynamic_friction>0.4</dynamic_friction><spring_coeff unit="LBS/FT">36000</spring_coeff><damping_coeff unit="LBS/FT/SEC">3600</damping_coeff></contact><contact type="STRUCTURE" name="SolKanat"><location unit="IN"><x>433.1</x><y>-189.0</y><z>2.0</z></location><static_friction>0.4</static_friction><dynamic_friction>0.4</dynamic_friction><spring_coeff unit="LBS/FT">36000</spring_coeff><damping_coeff unit="LBS/FT/SEC">3600</damping_coeff></contact><contact type="STRUCTURE" name="SagKanat"><location unit="IN"><x>433.1</x><y>189.0</y><z>2.0</z></location><static_friction>0.4</static_friction><dynamic_friction>0.4</dynamic_friction><spring_coeff unit="LBS/FT">36000</spring_coeff><damping_coeff unit="LBS/FT/SEC">3600</damping_coeff></contact><contact type="STRUCTURE" name="Burun2"><location unit="IN"><x>0.0</x><y>0.0</y><z>-3.9</z></location><static_friction>0.4</static_friction><dynamic_friction>0.4</dynamic_friction><spring_coeff unit="LBS/FT">36000</spring_coeff><damping_coeff unit="LBS/FT/SEC">3600</damping_coeff></contact><contact type="STRUCTURE" name="Govde"><location unit="IN"><x>315.0</x><y>0.0</y><z>-49.2</z></location><static_friction>0.4</static_friction><dynamic_friction>0.4</dynamic_friction><spring_coeff unit="LBS/FT">36000</spring_coeff><damping_coeff unit="LBS/FT/SEC">3600</damping_coeff></contact><contact type="STRUCTURE" name="Kabin"><location unit="IN"><x>181.1</x><y>0.0</y><z>51.2</z></location><static_friction>0.4</static_friction><dynamic_friction>0.4</dynamic_friction><spring_coeff unit="LBS/FT">36000</spring_coeff><damping_coeff unit="LBS/FT/SEC">3600</damping_coeff></contact><contact type="STRUCTURE" name="Dumen"><location unit="IN"><x>535.4</x><y>0.0</y><z>118.1</z></location><static_friction>0.4</static_friction><dynamic_friction>0.4</dynamic_friction><spring_coeff unit="LBS/FT">36000</spring_coeff><damping_coeff unit="LBS/FT/SEC">3600</damping_coeff></contact></ground_reactions>
+<propulsion><engine file="f16trm"><feed>0</feed><feed>1</feed><thruster file="direct"><location unit="IN"><x>531.5</x><y>0.0</y><z>-3.9</z></location><orient unit="DEG"><roll>0</roll><pitch>0</pitch><yaw>0</yaw></orient></thruster></engine><tank type="FUEL"><location unit="IN"><x>362.2</x><y>0</y><z>-3.9</z></location><capacity unit="LBS">2800.0</capacity><contents unit="LBS">2800.0</contents></tank><tank type="FUEL"><location unit="IN"><x>362.2</x><y>0</y><z>-3.9</z></location><capacity unit="LBS">2800.0</capacity><contents unit="LBS">2800.0</contents></tank></propulsion>
+<flight_control name="fbw"><channel name="elevator"><aerosurface_scale name="elevator aci"><input>fcs/elevator-cmd-norm</input><range><min>-0.43633</min><max>0.43633</max></range><output>fcs/elevator-pos-rad</output></aerosurface_scale></channel><channel name="aileron"><aerosurface_scale name="aileron aci"><input>fcs/aileron-cmd-norm</input><range><min>-0.37525</min><max>0.37525</max></range><output>fcs/aileron-pos-rad</output></aerosurface_scale></channel><channel name="rudder"><aerosurface_scale name="rudder aci"><input>fcs/rudder-cmd-norm</input><range><min>-0.43633</min><max>0.43633</max></range><output>fcs/rudder-pos-rad</output></aerosurface_scale></channel>
+<channel name="flap"><kinematic name="flap hareketi"><input>fcs/flap-cmd-norm</input><traverse><setting><position>0</position><time>0</time></setting><setting><position>10</position><time>1</time></setting><setting><position>20</position><time>1</time></setting><setting><position>30</position><time>1</time></setting></traverse><output>fcs/flap-pos-deg</output></kinematic></channel><channel name="takim"><kinematic name="takim hareketi"><input>gear/gear-cmd-norm</input><traverse><setting><position>0</position><time>0</time></setting><setting><position>1</position><time>3</time></setting></traverse><output>gear/gear-pos-norm</output></kinematic></channel><channel name="hfren"><kinematic name="hfren hareketi"><input>fcs/speedbrake-cmd-norm</input><traverse><setting><position>0</position><time>0</time></setting><setting><position>1</position><time>1</time></setting></traverse><output>fcs/speedbrake-pos-norm</output></kinematic></channel></flight_control>
+<aerodynamics><function name="aero/cl-wing"><sum><table><independentVar>aero/alpha-rad</independentVar><tableData>
+-3.14159 0.00000
+-1.57080 0.00000
+-0.78540 -1.10000
+-0.34907 -1.05000
+-0.17453 -0.66000
+0.00000 0.04000
+0.08727 0.40000
+0.17453 0.78000
+0.26180 1.14000
+0.34907 1.42000
+0.43633 1.62000
+0.52360 1.72000
+0.61087 1.68000
+0.78540 1.35000
+1.04720 0.95000
+1.57080 0.00000
+3.14159 0.00000
+</tableData></table><product><table><independentVar>fcs/flap-pos-deg</independentVar><tableData>
+0.00000 0.00000
+20.00000 0.24000
+30.00000 0.24000
+</tableData></table><table><independentVar>aero/alpha-rad</independentVar><tableData>
+-0.17453 1.00000
+0.38397 1.00000
+0.59341 0.30000
+1.57080 0.00000
+</tableData></table></product></sum></function>
+<axis name="LIFT">
+<function name="aero/coefficient/CLwing"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>aero/cl-wing</property><table><independentVar lookup="row">aero/h_b-mac-ft</independentVar><independentVar lookup="column">velocities/mach</independentVar><tableData>
+  0 0.8
+0.00000 1.10000 1.10000
+0.20000 1.05000 1.05000
+0.50000 1.02000 1.02000
+1.10000 1.00000 1.00000
+</tableData></table><sum><value>1</value><product><property>fcs/speedbrake-pos-norm</property><value>-0.05</value></product></sum><table><independentVar>velocities/mach</independentVar><tableData>
+0.00000 1.00000
+0.80000 1.06000
+1.00000 1.18000
+1.20000 1.05000
+1.60000 0.82000
+2.10000 0.64000
+</tableData></table></product></function>
+<function name="aero/coefficient/CLq"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>velocities/q-aero-rad_sec</property><property>aero/ci2vel</property><value>3.5</value></product></function>
+<function name="aero/coefficient/CLde"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>fcs/elevator-pos-rad</property><value>0.55</value></product></function>
+</axis>
+<axis name="DRAG">
+<function name="aero/coefficient/CD0"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><table><independentVar>velocities/mach</independentVar><tableData>
+0.00000 0.01750
+0.80000 0.01800
+0.90000 0.02050
+0.96000 0.03000
+1.05000 0.04250
+1.20000 0.04300
+1.50000 0.03950
+2.00000 0.03500
+2.40000 0.03450
+</tableData></table></product></function>
+<function name="aero/coefficient/CDi"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>aero/cl-wing</property><property>aero/cl-wing</property><table><independentVar>velocities/mach</independentVar><tableData>
+0.00000 0.12500
+0.80000 0.13000
+1.00000 0.17000
+1.30000 0.24000
+2.00000 0.38000
+</tableData></table><table><independentVar>aero/h_b-mac-ft</independentVar><tableData>
+0.00000 0.50000
+0.20000 0.68000
+0.50000 0.86000
+1.10000 1.00000
+</tableData></table></product></function>
+<function name="aero/coefficient/CDsep"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><table><independentVar>aero/alpha-rad</independentVar><tableData>
+-3.14159 0.10000
+-1.57080 1.60000
+-0.43633 0.12000
+-0.26180 0.00000
+0.24435 0.00000
+0.34907 0.05000
+0.48869 0.18000
+0.61087 0.35000
+1.04720 1.10000
+1.57080 1.70000
+3.14159 0.10000
+</tableData></table></product></function>
+<function name="aero/coefficient/CDflap"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><table><independentVar>fcs/flap-pos-deg</independentVar><tableData>
+0.00000 0.00000
+20.00000 0.02200
+30.00000 0.02200
+</tableData></table></product></function>
+<function name="aero/coefficient/CDgear"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>gear/gear-pos-norm</property><value>0.03</value></product></function>
+<function name="aero/coefficient/CDsb"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>fcs/speedbrake-pos-norm</property><value>0.055</value></product></function>
+<function name="aero/coefficient/CDbeta"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><abs><property>aero/beta-rad</property></abs><value>0.2</value></product></function>
+</axis>
+<axis name="SIDE">
+<function name="aero/coefficient/CYb"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>aero/beta-rad</property><value>-1.1</value></product></function>
+<function name="aero/coefficient/CYdr"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>fcs/rudder-pos-rad</property><value>-0.17</value></product></function>
+</axis>
+<axis name="ROLL">
+<function name="aero/coefficient/Clb"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/beta-rad</property><value>-0.09</value></product></function>
+<function name="aero/coefficient/Clp"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/bi2vel</property><property>velocities/p-aero-rad_sec</property><value>-0.34</value></product></function>
+<function name="aero/coefficient/Clr"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/bi2vel</property><property>velocities/r-aero-rad_sec</property><value>0.12</value></product></function>
+<function name="aero/coefficient/Clda"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>fcs/aileron-pos-rad</property><value>0.11</value><table><independentVar>velocities/mach</independentVar><tableData>
+0.00000 1.00000
+0.90000 1.00000
+1.10000 0.75000
+1.60000 0.50000
+2.10000 0.38000
+</tableData></table></product></function>
+<function name="aero/coefficient/Cldr"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>fcs/rudder-pos-rad</property><value>-0.012</value></product></function>
+</axis>
+<axis name="PITCH">
+<function name="aero/coefficient/Cm0"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/cbarw-ft</property><value>0.0</value></product></function>
+<function name="aero/coefficient/Cma"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/cbarw-ft</property><table><independentVar lookup="row">aero/alpha-rad</independentVar><independentVar lookup="column">velocities/mach</independentVar><tableData>
+  0.8 1.2
+-1.57080 0.70000 1.40686
+-0.43633 0.12000 0.31635
+0.00000 0.00000 0.00000
+0.31416 -0.05000 -0.19137
+0.43633 -0.16000 -0.35635
+0.61087 -0.40000 -0.67489
+1.04720 -0.70000 -1.17124
+1.57080 -0.80000 -1.50686
+</tableData></table></product></function>
+<function name="aero/coefficient/Cmq"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/cbarw-ft</property><property>aero/ci2vel</property><property>velocities/q-aero-rad_sec</property><value>-5.2</value></product></function>
+<function name="aero/coefficient/Cmadot"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/cbarw-ft</property><property>aero/ci2vel</property><property>aero/alphadot-rad_sec</property><value>-1.5</value></product></function>
+<function name="aero/coefficient/Cmde"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/cbarw-ft</property><property>fcs/elevator-pos-rad</property><value>-0.68</value><table><independentVar>velocities/mach</independentVar><tableData>
+0.00000 1.00000
+0.90000 1.00000
+1.10000 0.75000
+1.60000 0.50000
+2.10000 0.38000
+</tableData></table></product></function>
+<function name="aero/coefficient/Cmflap"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/cbarw-ft</property><table><independentVar>fcs/flap-pos-deg</independentVar><tableData>
+0.00000 0.00000
+20.00000 -0.02000
+</tableData></table></product></function>
+</axis>
+<axis name="YAW">
+<function name="aero/coefficient/Cnb"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/beta-rad</property><value>0.24</value></product></function>
+<function name="aero/coefficient/Cnr"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/bi2vel</property><property>velocities/r-aero-rad_sec</property><value>-0.38</value></product></function>
+<function name="aero/coefficient/Cnp"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/bi2vel</property><property>velocities/p-aero-rad_sec</property><value>-0.02</value></product></function>
+<function name="aero/coefficient/Cndr"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>fcs/rudder-pos-rad</property><value>0.085</value></product></function>
+</axis></aerodynamics>
+</fdm_config>

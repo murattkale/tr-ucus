@@ -9,6 +9,7 @@ Tarayıcıda çalışan Cessna 172 simülatörü. Fizik: JSBSim (WebAssembly). G
 - Simge yapılar: `src/bridges.js` (köprüler, Çamlıca Kulesi) ve `wasm/gen_landmarks.py` ile OSM'den üretilen `public/landmarks.json` (camiler, Galata Kulesi, Kız Kulesi). `wasm/gen_extra.py` surları, su kemerlerini ve vapur hatlarını `public/extra.json` dosyasına yazar. İki veri dosyası da ODbL lisanslıdır (© OpenStreetMap katkıcıları).
 - Anadolu yapıları (Anıtkabir, Atakule, Ankara ve Bodrum kaleleri, İzmir Saat Kulesi, Yivli Minare, Uçhisar ve şehir camileri): `wasm/gen_iller.py`, aynı `landmarks.json` dosyasına ekler. Uçhisar'ın biçimi temsilidir; Kocatepe Camii'nin taban çizgisi OSM'den değil, yayımlanmış ölçülerden kuruldu.
 - Oyun: `src/gorev.js` (on görev, yıldızlar, keşif defteri). Kayıtlar yalnızca tarayıcıda tutulur.
+- Semt ve rota: `src/yerler.js` (bulunulan semt, yer arama), `src/rota.js` (hedefe ok yolu, otopilotla izleme). Veri `public/yerler.json`, `wasm/gen_yerler.py` ile OSM'den üretilir (ODbL). Semt adı en yakın semt merkezinden, ilçe adı gerçek sınırdan bulunur.
 - Akıcılık: `src/mesh.js` ve `src/pack.js` (şehri sıkıştırıp doğrudan çizer), `src/tempo.js` (kareyi izleyip ayrıntıyı ayarlar).
 - Uçak ve meydan ayrıntıları: `src/isik.js` (uçak ışıkları, iniş farı), `src/duman.js` (teker dumanı), `src/havaalani.js` (kontrol kuleleri, ILS donanımı).
 - Hava: `src/weather.js` (MET Norway canlı verisi ve hazır ayarlar), `src/sky.js` (hacimsel bulut, sis, yağmur, kar, şimşek), `src/gl.js` (gürültü dokusu, deniz).

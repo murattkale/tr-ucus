@@ -19,13 +19,14 @@ export const BILGI = { 'Ayasofya': '537’de tamamlandı. Kubbesinin çapı yakl
 export const GEZI = PLACES.filter(p => !/Havalimanı|Gökçen/.test(p[0]));
 const HVS = `in vec3 position3DHigh; in vec3 position3DLow; in vec3 normal; in float batchId; out vec3 v_n; void main(){ vec4 p=czm_computePosition(); v_n=czm_normal*normal; gl_Position=czm_modelViewProjectionRelativeToEye*p; }`;
 const HFS = `uniform vec4 u_renk; uniform float u_t; in vec3 v_n; void main(){ float k=.72+.28*abs(normalize(v_n).z); out_FragColor=vec4(u_renk.rgb*k*(1.+u_renk.a*.18*sin(u_t*5.)),1.); }`;
+export const isaretMalzemesi = (world, renk) => { const a = world.app(HVS, HFS); a.uniforms = { u_renk: new C.Cartesian4(...renk), u_t: 0 }; return a; };
 export class Gorev {
   constructor(kayit) { this.kayit = kayit; this.g = null; this.prims = []; }
   yildiz(id) { return +(this.kayit.get('g.' + id) ?? 0); }
   sure(id) { return +(this.kayit.get('gs.' + id) ?? 0); }
   basla(g, world) { this.bitir(); this.g = g; this.w = world; this.i = 0; this.t = 0; this.kacan = 0; this.durum = 'sürüyor'; this.inisPt = null; this.inisNot = ""; if (!g?.halka) return; const H = g.halka; this.hdg = H.map((h, i) => { const a = i ? H[i - 1] : [g.start.air.lat, g.start.air.lon], b = H[i + 1] ?? h, p = q => ({ lat: q[0], lon: q[1] }); const x = bearing(p(a), p(h)), y = i + 1 < H.length ? bearing(p(h), p(b)) : x; return x + (((y - x + 540) % 360) - 180) / 2; });
     this.yol = H.reduce((s, h, i) => s + dist(i ? { lat: H[i - 1][0], lon: H[i - 1][1] } : g.start.air, { lat: h[0], lon: h[1] }), 0);
-    if (world.google || !world.app) return; world.matH ??= [[1, .70, .10, 1], [.92, .95, .98, 0]].map(c => { const a = world.app(HVS, HFS); a.uniforms = { u_renk: new C.Cartesian4(...c), u_t: 0 }; return a; });
+    if (world.google || !world.app) return; world.matH ??= [[1, .70, .10, 1], [.92, .95, .98, 0]].map(c => isaretMalzemesi(world, c));
     this.prims = H.map((h, i) => { const k = mk(), R = h[3], n = 36, a = this.hdg[i] * D, P = q => [Math.cos(q) * R * Math.cos(a), -Math.cos(q) * R * Math.sin(a), Math.sin(q) * R], th = Math.max(2, R * .06); for (let j = 0; j < n; j++) k.beam(P(j / n * 2 * Math.PI), P((j + 1.04) / n * 2 * Math.PI), th, th, [255, 255, 255], -100, th, th, [Math.sin(a), Math.cos(a), 0]); const o = k.out(); const m = (q) => { const p = world.mesh({ pos: o.pos, nor: o.nor, idx: o.idx }, h[0], h[1], world.matH[q], C.ShadowMode.DISABLED); p.modelMatrix = C.Transforms.eastNorthUpToFixedFrame(world.pos(h[0], h[1], h[2] / 3.2808)); world.city.moved(p); return p; }; return [m(0), m(1)]; }); this.goster(); }
   goster() { this.prims.forEach(([a, b], i) => { a.show = i === this.i; b.show = i > this.i && i < this.i + 4; }); }
   bitir() { this.prims.forEach(p => p.forEach(q => this.w.city.remove(q))); this.prims = []; this.g = null; $('gv').style.display = $('ok').style.display = 'none'; }
